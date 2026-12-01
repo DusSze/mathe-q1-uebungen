@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mathe Q1 Übungen</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0033ff"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lexend:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#eef1fb;--card:#fff;--ink:#16193a;--muted:#5a5f80;--line:#d5daf0;--brand:#0033ff;--fill:#ff9f1c;--fill-soft:#ffe4bf;--tip:#f1f3fa}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1024;--card:#181b36;--ink:#eef0ff;--muted:#a6abd0;--line:#2d3260;--brand:#2f5bff;--fill-soft:#4a3518;--tip:#20244a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1024;--card:#181b36;--ink:#eef0ff;--muted:#a6abd0;--line:#2d3260;--brand:#2f5bff;--fill-soft:#4a3518;--tip:#20244a;color-scheme:dark}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Lexend,system-ui,sans-serif;padding:20px 16px 32px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:14px}
+header{background:var(--brand);color:#fff;border-radius:14px;padding:16px 18px}
+header h1{font:800 clamp(26px,6vw,34px)/1.1 "Baloo 2",system-ui,sans-serif;margin:0} header p{margin:4px 0 0;font-size:15px;opacity:.9}
+h2{font:800 22px/1.2 "Baloo 2",system-ui,sans-serif;margin:10px 2px 0}
+.grid{display:grid;gap:10px}
+.tile{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.tile:hover,.tile:focus-visible{border-color:var(--brand);outline:none}
+.ic{width:64px;height:64px;border-radius:12px;background:var(--fill-soft);display:grid;place-items:center;font:800 16px/1.1 "Times New Roman",serif;font-style:italic;text-align:center}
+.tile b{display:block;font-size:18px} .tile small{display:block;color:var(--muted);font-size:14px;line-height:1.35}
+.go{font-size:30px;color:var(--brand);font-weight:700}
+.hint{background:var(--tip);border-left:5px solid var(--brand);border-radius:10px;padding:10px 14px;font-size:15px}
+footer{text-align:center;font-size:13px;color:var(--muted)}
+</style></head><body><div class="wrap">
+<header><h1>Mathe Q1 – Übungen</h1><p>Jedes Mal eine neue Aufgabe · Selbst rechnen oder Vormachen lassen</p></header>
+<h2>Lineare Gleichungssysteme</h2><div class="grid"><a class="tile" href="lgs2.html"><span class="ic">x | y</span><span><b>LGS mit 2 Variablen</b><small>Einsetzungs-, Gleichsetzungs- und Additionsverfahren</small></span><span class="go">›</span></a><a class="tile" href="lgs3.html"><span class="ic">I II III</span><span><b>LGS mit 3 Variablen</b><small>Gauß-Algorithmus bis zur Stufenform</small></span><span class="go">›</span></a></div><h2>Ebenen in Parameterform</h2><div class="grid"><a class="tile" href="ebene.html"><span class="ic">E:</span><span><b>Ebene aufstellen</b><small>Aus drei Punkten, mit Kollinearitätsprüfung</small></span><span class="go">›</span></a><a class="tile" href="gerade-punkt.html"><span class="ic">g + R</span><span><b>Ebene aus Gerade und Punkt</b><small>Mit Schaubild, das Schritt für Schritt mitwächst</small></span><span class="go">›</span></a><a class="tile" href="punktprobe.html"><span class="ic">P ∈ E ?</span><span><b>Punktprobe</b><small>Liegt der Punkt in der Ebene?</small></span><span class="go">›</span></a></div>
+<div class="hint" id="inst">📱 <b>Als App speichern:</b> iPhone: Teilen → „Zum Home-Bildschirm“. Android: Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</div>
+<footer>Analytische Geometrie und LGS · Q1</footer>
+</div>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }
+</script></body></html>

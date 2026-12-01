@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGS mit 3 Variablen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lexend:wght@400;500;700&display=swap">
+<style>
+:root {
+  --bg: #eef1fb; --card: #ffffff; --ink: #16193a; --muted: #5a5f80; --line: #d5daf0;
+  --brand: #0033ff; --brand-ink: #ffffff; --fill: #ff9f1c; --fill-soft: #ffe4bf; --cell: #f4f6fd;
+  --good: #1f8a4c; --good-bg: #e2f5ea; --warn: #b25e00; --warn-bg: #fff1dc; --tip-bg: #f1f3fa;
+  --op: #1d6b45; --vx: #1f5fbf; --vy: #7b3fa0; --vz: #d06a00; --chg: #e6f3ea; --fin: #ffe9cc;
+  --font-display: "Baloo 2", "Comic Sans MS", system-ui, sans-serif;
+  --font-body: "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1024; --card: #181b36; --ink: #eef0ff; --muted: #a6abd0; --line: #2d3260;
+    --brand: #2f5bff; --fill: #ffb347; --fill-soft: #4a3518; --cell: #22264a; --good: #5fd18f; --good-bg: #173a29;
+    --warn: #ffb44d; --warn-bg: #3d2a10; --tip-bg: #20244a; --op: #6fd39b; --vx: #7fb2ff; --vy: #d29cf0; --vz: #ffb257;
+    --chg: #1d3328; --fin: #45321a; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.55;
+  padding: 20px max(16px, env(safe-area-inset-left, 0px)) 32px max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+header.bar { background: var(--brand); color: var(--brand-ink); border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 16px; }
+.logo { background: #fff; border-radius: 8px; padding: 6px; flex: none; }
+.logo div { background: #808080; color: #fff; border-radius: 5px; width: 46px; height: 46px; display: grid; place-items: center; font: 800 12px/1.05 Georgia, serif; text-align: left; padding-left: 6px; }
+.bar h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(22px, 4.4vw, 30px); line-height: 1.1; margin: 0; }
+.bar p { margin: 2px 0 0; font-size: 14px; opacity: .9; }
+.card { background: var(--card); border-radius: 16px; border: 1px solid var(--line); padding: clamp(16px, 4vw, 30px); min-width: 0; }
+.road { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.road button { font: 500 15px var(--font-body); border: 2px solid var(--line); border-radius: 999px; padding: 5px 13px; color: var(--muted); background: var(--card); cursor: pointer; }
+.road button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); font-weight: 700; background: var(--tip-bg); }
+.road .new { border-color: var(--fill); background: var(--fill-soft); color: var(--ink); font-weight: 700; }
+.progress { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.progress span { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); color: var(--muted); font: 700 13px var(--font-body); display: grid; place-items: center; }
+.progress span.cur { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.progress span.ok { border-color: var(--good); color: var(--good); }
+.eyebrow { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin: 16px 0 2px; }
+h2 { font-family: var(--font-display); font-weight: 800; font-size: clamp(23px, 5vw, 30px); line-height: 1.15; margin: 0 0 6px; }
+.say { font-size: 17px; margin: 4px 0 10px; max-width: 62ch; }
+.rule { background: var(--tip-bg); border-left: 5px solid var(--brand); border-radius: 10px; padding: 10px 14px; margin: 10px 0 0; font-size: 15px; }
+.rule summary { cursor: pointer; font-weight: 700; color: var(--brand); }
+.rule ol { margin: 6px 0 2px; padding-left: 1.3em; }
+.anim .say, .anim .new-in { animation: fadein .45s both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Rechenblatt im Stil des Tafelbilds */
+.sheet { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 8px 0 4px; padding-bottom: 4px; }
+.blk { display: grid; align-items: stretch; row-gap: 2px; width: max-content; min-width: 100%; padding: 8px 0; border-top: 2.5px dashed #6d8fd6; }
+.blk:first-child { border-top: 0; }
+.blk.start { background: var(--tip-bg); border-radius: 10px; padding: 8px 6px; }
+.head { grid-column: 1 / -1; font-weight: 700; color: var(--muted); font-size: 15px; padding: 2px 4px 4px; white-space: normal; }
+.c { white-space: nowrap; font-size: clamp(17px, 4.6vw, 22px); font-weight: 600; padding: 3px 4px; line-height: 1.5; }
+.c.lab { font-weight: 800; color: var(--op); font-size: 16px; padding-right: 10px; }
+.c { display: flex; align-items: center; } .c.t, .c.lhs { justify-content: flex-end; } .c.eq { justify-content: center; } .c.rhs { justify-content: flex-start; } .c.op { align-self: center; }
+.c.op { color: var(--op); font-weight: 800; font-size: 17px; border-left: 3px solid var(--op); margin-left: 8px; padding-left: 10px; }
+.c.op.empty { border-left-color: transparent; }
+.c.chg { background: var(--chg); } .c.fin { background: var(--fin); }
+.c.op.chg, .c.op.fin { background: transparent; }
+.v { font-family: "Times New Roman", Georgia, serif; font-style: italic; font-weight: 700; font-size: 1.1em; }
+.v sub { font-style: normal; font-size: .62em; }
+.vx { color: var(--vx); } .vy { color: var(--vy); } .vz { color: var(--vz); }
+.anim .c.in { animation: fadein .45s both; animation-delay: .5s; }
+.anim .c.opin { animation: opin .55s both; }
+@keyframes opin { 0% { opacity: 0; transform: translateX(-10px) scale(.9); } 60% { opacity: 1; transform: translateX(2px) scale(1.12); } 100% { opacity: 1; transform: none; } }
+input.box { width: 2.5em; font: 700 19px var(--font-body); text-align: center; border: 2px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 2px; margin: 0 2px; }
+input.box:focus-visible { outline: 3px solid var(--fill); outline-offset: 1px; }
+input.box.ok { border-color: var(--good); background: var(--good-bg); }
+input.box.bad { border-color: var(--warn); background: var(--warn-bg); }
+input.box.shown { border-color: var(--brand); background: var(--tip-bg); }
+.loes { font-size: clamp(19px, 4.8vw, 24px); font-weight: 700; padding: 8px 4px; }
+
+.actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.btn { font: 700 16px var(--font-body); border-radius: 12px; padding: 11px 18px; cursor: pointer; border: 2px solid var(--brand); }
+.btn.primary { background: var(--brand); color: var(--brand-ink); }
+.btn.ghost { background: transparent; color: var(--brand); }
+.btn.play { border-color: var(--fill); background: var(--fill-soft); color: var(--ink); }
+.btn:disabled { opacity: .35; cursor: default; }
+.link { background: none; border: 0; color: var(--brand); font: 600 15px var(--font-body); cursor: pointer; padding: 4px 0; text-decoration: underline; }
+.link:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.fb { font-size: 15px; border-radius: 8px; padding: 8px 12px; margin-top: 10px; }
+.fb.ok { background: var(--good-bg); color: var(--good); }
+.fb.no { background: var(--warn-bg); color: var(--warn); }
+.hint { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.controls { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.fin-card { border: 3px solid var(--good); background: var(--good-bg); border-radius: 14px; padding: 14px 16px; margin-top: 12px; }
+.fin-card h3 { font-family: var(--font-display); margin: 0 0 4px; font-size: 24px; color: var(--good); }
+.fin-card .L { font-size: 22px; font-weight: 800; margin: 2px 0 8px; }
+.fin-card .pr div { margin: 2px 0; font-size: 16px; }
+.anim .fin-card { animation: fadein .5s both; }
+.stairs { display: grid; grid-template-columns: auto repeat(3, 2.2em) auto 2em; gap: 3px; margin: 8px 0; width: max-content; }
+.stairs span { text-align: center; border-radius: 4px; }
+.stairs .f { background: var(--chg); color: var(--op); font-weight: 700; }
+.stairs .z { color: var(--muted); }
+footer { text-align: center; font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .anim * { animation: none !important; } }
+</style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0033ff"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;font:700 15px Lexend,system-ui,sans-serif;color:var(--brand);text-decoration:none;padding:4px 2px;width:max-content">← Alle Übungen</a>
+  <header class="bar">
+    <div class="logo" aria-hidden="true"><div>I<br>II<br>III</div></div>
+    <div>
+      <h1>LGS mit 3 Variablen</h1>
+      <p>Mathematik Q1 · Gauß-Algorithmus (Stufenform) · jedes Mal eine neue Aufgabe</p>
+    </div>
+  </header>
+
+  <main class="card" id="card" aria-live="polite">
+    <div class="road" id="methods"></div>
+    <div class="road" id="modes">
+      <button type="button" data-mode="ueben">✏️ Selbst rechnen</button>
+      <button type="button" data-mode="vor">👀 Vormachen</button>
+      <button type="button" class="new" id="newTask">🎲 Neue Aufgabe</button>
+    </div>
+    <details class="rule" id="howto"></details>
+    <div class="progress" id="progress"></div>
+    <div id="stage"></div>
+    <div class="controls" id="controls">
+      <button class="btn ghost" id="prev" type="button">Zurück</button>
+      <button class="btn play" id="play" type="button">▶ Automatisch abspielen</button>
+      <button class="btn primary" id="next" type="button">Weiter</button>
+    </div>
+  </main>
+
+  <footer>Tipp: Bei „Selbst rechnen“ trägst du die Zahlen mit Vorzeichen ein, z. B. −3 oder 5. Jedes Mal gibt es eine neue Aufgabe. Pfeiltasten ← → blättern beim Vormachen.</footer>
+</div>
+
+<script id="engine">
+/* ===== Aufgaben-Generator: reine Funktionen, ohne Bildschirm ===== */
+const ENGINE = (function () {
+  const ROM = ["I", "II", "III"];
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const nz = (a, b) => { let v; do { v = rnd(a, b); } while (v === 0); return v; };
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  let NAME = { x: "x", y: "y", z: "z" };
+  const setNames = n => { NAME = n; };
+
+  /* --- Formatierung --- */
+  const vn = v => `<span class="v v${v}">${NAME[v]}</span>`;
+  const num = n => (n < 0 ? "−" + (-n) : "" + n);
+  const par = n => (n < 0 ? "(−" + (-n) + ")" : "" + n);
+  function term(c, v, first) {
+    if (c === 0) return "";
+    const a = Math.abs(c), body = v ? (a === 1 ? "" : a) + vn(v) : "" + a;
+    return first ? (c < 0 ? "−" : "") + body : ` ${c < 0 ? "−" : "+"} ${body}`;
+  }
+  function expr(terms) {
+    let h = "", first = true;
+    for (const [c, v] of terms) { if (c === 0) continue; h += term(c, v, first); first = false; }
+    return h || "0";
+  }
+  const prod = (c, val, first) => (first ? (c < 0 ? "−" : "") : (c < 0 ? " − " : " + ")) + Math.abs(c) + "·" + par(val);
+  const prodV = (c, inner) => (c === 1 ? "" : c === -1 ? "−" : (c < 0 ? "−" + (-c) : c) + "·") + "(" + inner + ")";
+
+  /* --- Vektoren: {x,y,z,c} --- */
+  const vec = terms => { const o = { x: 0, y: 0, z: 0, c: 0 }; for (const [c, v] of terms) o[v || "c"] += c; return o; };
+  const vadd = (a, b, f = 1) => ({ x: a.x + f * b.x, y: a.y + f * b.y, z: a.z + f * b.z, c: a.c + f * b.c });
+  const vmul = (a, f) => ({ x: a.x * f, y: a.y * f, z: a.z * f, c: a.c * f });
+
+  /* --- Zeilen ---
+     E: Gleichung aus Termen (links/rechts), ask = Liste der abgefragten Stellen ("l0","l1",…,"r0",…)
+     R: vorgegebene Zeile als Text, mit Vektoren für die Kontrolle */
+  const E = (l, lhs, rhs, ask = []) => ({ k: "E", l, lhs, rhs, ask, L: vec(lhs), R: vec(rhs) });
+  const R = (l, lhsH, rhsH, L, Rv) => ({ k: "R", l, lhsH, rhsH, L, R: Rv });
+
+  /* --- Umformungen (Dirigentenstrich) --- */
+  const opAdd = (c, v) => ({ t: (c < 0 ? "− " : "+ ") + (v ? (Math.abs(c) === 1 ? "" : Math.abs(c)) + vn(v) : Math.abs(c)), kind: "add", k: vec([[c, v]]) });
+  const opMul = f => ({ t: "· " + par(f), kind: "mul", f });
+  const opDiv = f => ({ t: ": " + par(f), kind: "div", f });
+  const opComb = terms => ({ // [[Faktor, "II"], …]
+    t: terms.map(([f, lab], i) => (i === 0 ? (f < 0 ? "−" : "") : (f < 0 ? " − " : " + ")) + (Math.abs(f) === 1 ? "" : Math.abs(f) + "·") + lab).join(""),
+    kind: "comb", terms });
+
+  const S = o => Object.assign({ ops: {}, tips: [], say: "" }, o);
+  const final = vars => S({ final: true, title: "Lösungsmenge angeben", say: "Schreibe die Lösung als Lösungsmenge 𝕃 auf." , tips: ["In die Klammer kommen die Werte in der Reihenfolge " + vars.map(v => NAME[v]).join(", ") + ".", "Getrennt werden sie mit einem senkrechten Strich: (… | …)."] });
+  const ensure = (cond) => { if (!cond) throw "retry"; };
+  const small = (...ns) => ns.every(n => Math.abs(n) <= 60);
+
+  /* ===== 2 Variablen ===== */
+  function einsetzA() {
+    const x0 = nz(-5, 5), y0 = nz(-5, 5), m = nz(-3, 3), b = y0 - m * x0;
+    const a = nz(-4, 4), c = nz(-3, 3), d = a * x0 + c * y0, A = a + c * m, cb = c * b;
+    ensure(b !== 0 && Math.abs(b) <= 12 && A !== 0 && Math.abs(A) <= 9 && cb !== 0 && small(d, cb, d - cb));
+    const sys = [E("I", [[1, "y"]], [[m, "x"], [b, null]]), E("II", [[a, "x"], [c, "y"]], [[d, null]])];
+    const inner = expr([[m, "x"], [b, null]]);
+    const st = [
+      S({ title: "In II einsetzen", say: `In I steht schon „${vn("y")} = …“. Ersetze in II das ${vn("y")} durch (${inner}). Die Klammer ist wichtig!`, head: "Setze I in II ein:",
+          chain: [R("⇒", term(a, "x", true) + (c < 0 ? " − " : " + ") + (Math.abs(c) === 1 ? "" : Math.abs(c) + "·") + "(" + inner + ")", num(d), vec([[A, "x"], [cb, null]]), vec([[d, null]]))] }),
+      S({ title: "Klammer auflösen und zusammenfassen", say: `Multipliziere aus und fasse die ${vn("x")} zusammen.`,
+          tips: [`Rechne ${par(c)} mal jedes Glied in der Klammer: ${par(c)}·${par(m)}${vn("x")} und ${par(c)}·${par(b)}.`, `${term(a, "x", true)} ${term(c * m, "x", false)} = ${term(A, "x", true)} und ${par(c)}·${par(b)} = ${num(cb)}.`],
+          chain: [E("⇔", [[A, "x"], [cb, null]], [[d, null]], ["l0", "l1"])] }),
+      S({ title: "Die Zahl links wegbringen", say: `Rechne auf beiden Seiten ${num(-cb).replace(/^(\d)/, "+$1")}.`, ops: { last: opAdd(-cb) },
+          tips: ["Was du links abziehst oder addierst, machst du auch rechts.", `${num(d)} ${-cb < 0 ? "−" : "+"} ${Math.abs(cb)} = ${num(d - cb)}`],
+          chain: [E("⇔", [[A, "x"]], [[d - cb, null]], ["r0"])] }),
+    ];
+    if (A !== 1) st.push(S({ title: `Nach ${NAME.x} auflösen`, say: `Teile beide Seiten durch ${par(A)}.`, ops: { last: opDiv(A) },
+      tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(A * x0)} : ${par(A)} = ${num(x0)}`], chain: [E("⇔", [[1, "x"]], [[x0, null]], ["r0"])] }));
+    st.push(S({ title: `${NAME.y} berechnen`, say: `Setze ${vn("x")} = ${num(x0)} in I ein.`, head: `Setze ${vn("x")} = ${num(x0)} in I ein:`,
+      tips: [`Rechne zuerst ${par(m)}·${par(x0)}.`, `${par(m)}·${par(x0)} = ${num(m * x0)} und ${num(m * x0)} ${b < 0 ? "−" : "+"} ${Math.abs(b)} = ${num(y0)}.`],
+      chain: [R("⇒", vn("y"), prod(m, x0, true) + term(b, null, false), vec([[1, "y"]]), vec([[y0, null]])), E("⇔", [[1, "y"]], [[y0, null]], ["r0"])] }));
+    return { sys, st, sol: { x: x0, y: y0 } };
+  }
+  function einsetzB() {
+    const x0 = nz(-5, 5), y0 = nz(-5, 5), k = nz(-4, 4), e = x0 + k * y0;
+    const a = nz(-3, 3), c = nz(-4, 4), d = a * x0 + c * y0, A = c - a * k, ae = a * e;
+    ensure(e !== 0 && A !== 0 && Math.abs(A) <= 12 && small(d, ae, d - ae, a * k));
+    const sys = [E("I", [[1, "x"], [k, "y"]], [[e, null]]), E("II", [[a, "x"], [c, "y"]], [[d, null]])];
+    const inner = expr([[e, null], [-k, "y"]]);
+    const st = [
+      S({ title: `I nach ${NAME.x} auflösen`, say: `Bringe in I das ${term(k, "y", true)} auf die rechte Seite. II bleibt stehen. Schreibe das neue LGS ganz auf.`, ops: { I: opAdd(-k, "y") },
+          tips: [`Rechne auf beiden Seiten ${opAdd(-k, "y").t}.`, `Rechts steht dann ${num(e)} ${-k < 0 ? "−" : "+"} ${Math.abs(k) === 1 ? "" : Math.abs(k)}${vn("y")}.`],
+          sys: [E("I", [[1, "x"]], [[e, null], [-k, "y"]], ["r0"]), E("II", [[a, "x"], [c, "y"]], [[d, null]])] }),
+      S({ title: "In II einsetzen", say: `Ersetze in II das ${vn("x")} durch (${inner}).`, head: "Setze I in II ein:",
+          chain: [R("⇒", prodV(a, inner) + term(c, "y", false), num(d), vec([[A, "y"], [ae, null]]), vec([[d, null]]))] }),
+      S({ title: "Klammer ausmultiplizieren", say: `Multipliziere ${par(a)} mit jedem Glied in der Klammer.`,
+          tips: [`${par(a)}·${par(e)} und ${par(a)}·${par(-k)}${vn("y")}.`, `${par(a)}·${par(e)} = ${num(ae)} und ${par(a)}·${par(-k)} = ${num(-a * k)}.`],
+          chain: [E("⇔", [[ae, null], [-a * k, "y"], [c, "y"]], [[d, null]], ["l0", "l1"])] }),
+      S({ title: "Zusammenfassen", say: `Fasse die ${vn("y")} zusammen. Schreibe das ${vn("y")} nach vorne.`,
+          tips: [`${term(-a * k, "y", true)} ${term(c, "y", false)} = ?`, `${num(-a * k)} ${c < 0 ? "−" : "+"} ${Math.abs(c)} = ${num(A)}`],
+          chain: [E("⇔", [[A, "y"], [ae, null]], [[d, null]], ["l0"])] }),
+      S({ title: "Die Zahl links wegbringen", say: `Rechne auf beiden Seiten ${opAdd(-ae).t.replace(" ", "")}.`, ops: { last: opAdd(-ae) },
+          tips: ["Was du links machst, machst du auch rechts.", `${num(d)} ${-ae < 0 ? "−" : "+"} ${Math.abs(ae)} = ${num(d - ae)}`],
+          chain: [E("⇔", [[A, "y"]], [[d - ae, null]], ["r0"])] }),
+    ];
+    if (A !== 1) st.push(S({ title: `Nach ${NAME.y} auflösen`, say: `Teile beide Seiten durch ${par(A)}.`, ops: { last: opDiv(A) },
+      tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(d - ae)} : ${par(A)} = ${num(y0)}`], chain: [E("⇔", [[1, "y"]], [[y0, null]], ["r0"])] }));
+    st.push(S({ title: `${NAME.x} berechnen`, say: `Setze ${vn("y")} = ${num(y0)} in I ein.`, head: `Setze ${vn("y")} = ${num(y0)} in I ein:`,
+      tips: [`Rechne zuerst ${par(-k)}·${par(y0)}.`, `${par(-k)}·${par(y0)} = ${num(-k * y0)}, also ${num(e)} ${-k * y0 < 0 ? "−" : "+"} ${Math.abs(k * y0)} = ${num(x0)}.`],
+      chain: [R("⇒", vn("x"), num(e) + prod(-k, y0, false), vec([[1, "x"]]), vec([[x0, null]])), E("⇔", [[1, "x"]], [[x0, null]], ["r0"])] }));
+    return { sys, st, sol: { x: x0, y: y0 } };
+  }
+  function gleichCore(m1, b1, m2, b2, x0, y0, st) {
+    const D = m1 - m2;
+    st.push(S({ title: "Gleichsetzen", say: `Beide Gleichungen beginnen mit „${vn("y")} = …“. Also sind die rechten Seiten gleich groß.`, head: "Setze I und II gleich:",
+      chain: [E("⇒", [[m1, "x"], [b1, null]], [[m2, "x"], [b2, null]])] }));
+    st.push(S({ title: `Alle ${NAME.x} nach links`, say: `Rechne auf beiden Seiten ${opAdd(-m2, "x").t.replace(" ", "")}.`, ops: { last: opAdd(-m2, "x") },
+      tips: [`Rechts soll kein ${vn("x")} mehr stehen.`, `${term(m1, "x", true)} ${term(-m2, "x", false)} = ${term(D, "x", true)}`],
+      chain: [E("⇔", [[D, "x"], [b1, null]], [[b2, null]], ["l0"])] }));
+    st.push(S({ title: "Die Zahl links wegbringen", say: `Rechne auf beiden Seiten ${opAdd(-b1).t.replace(" ", "")}.`, ops: { last: opAdd(-b1) },
+      tips: ["Was du links machst, machst du auch rechts.", `${num(b2)} ${-b1 < 0 ? "−" : "+"} ${Math.abs(b1)} = ${num(b2 - b1)}`],
+      chain: [E("⇔", [[D, "x"]], [[b2 - b1, null]], ["r0"])] }));
+    if (D !== 1) st.push(S({ title: `Nach ${NAME.x} auflösen`, say: `Teile beide Seiten durch ${par(D)}.`, ops: { last: opDiv(D) },
+      tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(b2 - b1)} : ${par(D)} = ${num(x0)}`], chain: [E("⇔", [[1, "x"]], [[x0, null]], ["r0"])] }));
+    st.push(S({ title: `${NAME.y} berechnen`, say: `Setze ${vn("x")} = ${num(x0)} in I ein.`, head: `Setze ${vn("x")} = ${num(x0)} in I ein:`,
+      tips: [`Rechne zuerst ${par(m1)}·${par(x0)}.`, `${par(m1)}·${par(x0)} = ${num(m1 * x0)} und ${num(m1 * x0)} ${b1 < 0 ? "−" : "+"} ${Math.abs(b1)} = ${num(y0)}.`],
+      chain: [R("⇒", vn("y"), prod(m1, x0, true) + term(b1, null, false), vec([[1, "y"]]), vec([[y0, null]])), E("⇔", [[1, "y"]], [[y0, null]], ["r0"])] }));
+  }
+  function gleichA() {
+    const x0 = nz(-5, 5), y0 = nz(-5, 5), m1 = nz(-4, 4), m2 = nz(-4, 4), b1 = y0 - m1 * x0, b2 = y0 - m2 * x0;
+    ensure(m1 !== m2 && b1 !== 0 && b2 !== 0 && small(b1, b2, b2 - b1) && Math.abs(b1) <= 15 && Math.abs(b2) <= 15);
+    const sys = [E("I", [[1, "y"]], [[m1, "x"], [b1, null]]), E("II", [[1, "y"]], [[m2, "x"], [b2, null]])];
+    const st = []; gleichCore(m1, b1, m2, b2, x0, y0, st);
+    return { sys, st, sol: { x: x0, y: y0 } };
+  }
+  function gleichB() {
+    const x0 = nz(-5, 5), y0 = nz(-5, 5), p = nz(-4, 4), r = nz(-4, 4), q = p * x0 + y0, s = r * x0 + y0;
+    ensure(p !== r && q !== 0 && s !== 0 && Math.abs(q) <= 15 && Math.abs(s) <= 15);
+    const sys = [E("I", [[p, "x"], [1, "y"]], [[q, null]]), E("II", [[r, "x"], [1, "y"]], [[s, null]])];
+    const st = [S({ title: `Beide nach ${NAME.y} auflösen`, say: `Zum Gleichsetzen muss in beiden Zeilen „${vn("y")} = …“ stehen. Bringe die ${vn("x")} nach rechts.`,
+      ops: { I: opAdd(-p, "x"), II: opAdd(-r, "x") },
+      tips: ["Trage die Zahl vor dem x mit Vorzeichen ein. Die Zahl ohne x kommt ins zweite Kästchen.", `I: ${vn("y")} = ${term(-p, "x", true)} ${term(q, null, false)}  ·  II: ${vn("y")} = ${term(-r, "x", true)} ${term(s, null, false)}`],
+      sys: [E("I", [[1, "y"]], [[-p, "x"], [q, null]], ["r0", "r1"]), E("II", [[1, "y"]], [[-r, "x"], [s, null]], ["r0", "r1"])] })];
+    gleichCore(-p, q, -r, s, x0, y0, st);
+    return { sys, st, sol: { x: x0, y: y0 } };
+  }
+  function addA() {
+    const x0 = nz(-5, 5), y0 = nz(-5, 5), a1 = nz(-4, 4), a2 = nz(-4, 4), b = nz(-5, 5), A = a1 + a2;
+    const c1 = a1 * x0 + b * y0, c2 = a2 * x0 - b * y0;
+    ensure(A !== 0 && small(c1, c2, c1 + c2) && Math.abs(c1) <= 30 && Math.abs(c2) <= 30);
+    const sys = [E("I", [[a1, "x"], [b, "y"]], [[c1, null]]), E("II", [[a2, "x"], [-b, "y"]], [[c2, null]])];
+    const st = [S({ title: `${NAME.y} entfernen`, say: `Schau auf die ${vn("y")}: ${term(b, "y", true)} und ${term(-b, "y", true)}. Rechne II + I, dann fällt ${vn("y")} weg. I bleibt stehen.`,
+      ops: { II: opComb([[1, "II"], [1, "I"]]) },
+      tips: [`Addiere die ${vn("x")}-Zahlen und die Zahlen rechts vom =.`, `${num(a2)} + ${par(a1)} = ${num(A)} und ${num(c2)} + ${par(c1)} = ${num(c1 + c2)}`],
+      sys: [E("I", [[a1, "x"], [b, "y"]], [[c1, null]]), E("II", [[A, "x"]], [[c1 + c2, null]], ["l0", "r0"])] })];
+    if (A !== 1) st.push(S({ title: `Nach ${NAME.x} auflösen`, say: `In II steht nur noch ${vn("x")}. Teile durch ${par(A)}.`, ops: { II: opDiv(A) },
+      tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(c1 + c2)} : ${par(A)} = ${num(x0)}`],
+      sys: [E("I", [[a1, "x"], [b, "y"]], [[c1, null]]), E("II", [[1, "x"]], [[x0, null]], ["r0"])] }));
+    st.push(S({ title: "In I einsetzen", say: `Setze ${vn("x")} = ${num(x0)} in I ein und rechne das Produkt aus.`, head: `Setze ${vn("x")} = ${num(x0)} in I ein:`,
+      tips: [`Rechne ${par(a1)}·${par(x0)}.`, `${par(a1)}·${par(x0)} = ${num(a1 * x0)}`],
+      chain: [R("⇒", prod(a1, x0, true) + term(b, "y", false), num(c1), vec([[a1 * x0, null], [b, "y"]]), vec([[c1, null]])), E("⇔", [[a1 * x0, null], [b, "y"]], [[c1, null]], ["l0"])] }));
+    st.push(S({ title: "Die Zahl links wegbringen", say: `Rechne auf beiden Seiten ${opAdd(-a1 * x0).t.replace(" ", "")}.`, ops: { last: opAdd(-a1 * x0) },
+      tips: ["Was du links machst, machst du auch rechts.", `${num(c1)} ${-a1 * x0 < 0 ? "−" : "+"} ${Math.abs(a1 * x0)} = ${num(c1 - a1 * x0)}`],
+      chain: [E("⇔", [[b, "y"]], [[c1 - a1 * x0, null]], ["r0"])] }));
+    if (b !== 1) st.push(S({ title: `Nach ${NAME.y} auflösen`, say: `Teile beide Seiten durch ${par(b)}.`, ops: { last: opDiv(b) },
+      tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(c1 - a1 * x0)} : ${par(b)} = ${num(y0)}`], chain: [E("⇔", [[1, "y"]], [[y0, null]], ["r0"])] }));
+    return { sys, st, sol: { x: x0, y: y0 } };
+  }
+  function addB() {
+    const x0 = nz(-4, 4), y0 = nz(-4, 4), a1 = rnd(2, 5), a2 = rnd(2, 5), b1 = nz(-5, 5), b2 = nz(-5, 5);
+    const L = a1 * a2 / gcd(a1, a2), p = L / a1, q = L / a2, B = b2 * q - b1 * p;
+    const c1 = a1 * x0 + b1 * y0, c2 = a2 * x0 + b2 * y0, C = c2 * q - c1 * p;
+    ensure(a1 !== a2 && L <= 15 && B !== 0 && Math.abs(B) <= 30 && small(c1 * p, c2 * q, C, b1 * p * y0, L * x0));
+    const sys = [E("I", [[a1, "x"], [b1, "y"]], [[c1, null]]), E("II", [[a2, "x"], [b2, "y"]], [[c2, null]])];
+    const I1 = E("I", [[L, "x"], [b1 * p, "y"]], [[c1 * p, null]]);
+    const ops1 = {}; if (p !== 1) ops1.I = opMul(p); if (q !== 1) ops1.II = opMul(q);
+    const st = [S({ title: `${NAME.x} gleich groß machen`, say: `Hier fällt nichts direkt weg. Mache die Zahlen vor ${vn("x")} gleich: ${a1}·${p} = ${L} und ${a2}·${q} = ${L}.`, ops: ops1,
+      tips: ["Multipliziere jede Zahl der Zeile, auch die rechts vom =.", `I: ${L}${vn("x")} ${term(b1 * p, "y", false)} = ${num(c1 * p)}  ·  II: ${L}${vn("x")} ${term(b2 * q, "y", false)} = ${num(c2 * q)}`],
+      sys: [E("I", [[L, "x"], [b1 * p, "y"]], [[c1 * p, null]], p !== 1 ? ["l0", "l1", "r0"] : []), E("II", [[L, "x"], [b2 * q, "y"]], [[c2 * q, null]], q !== 1 ? ["l0", "l1", "r0"] : [])] })];
+    st.push(S({ title: `${NAME.x} entfernen`, say: `In beiden Zeilen steht ${L}${vn("x")}. Rechne II − I, dann fällt ${vn("x")} weg.`, ops: { II: opComb([[1, "II"], [-1, "I"]]) },
+      tips: ["Ziehe jede Zahl von I von der Zahl in II darunter ab.", `${num(b2 * q)} − ${par(b1 * p)} = ${num(B)} und ${num(c2 * q)} − ${par(c1 * p)} = ${num(C)}`],
+      sys: [I1, E("II", [[B, "y"]], [[C, null]], ["l0", "r0"])] }));
+    if (B !== 1) st.push(S({ title: `Nach ${NAME.y} auflösen`, say: `Teile durch ${par(B)}.`, ops: { II: opDiv(B) },
+      tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(C)} : ${par(B)} = ${num(y0)}`], sys: [I1, E("II", [[1, "y"]], [[y0, null]], ["r0"])] }));
+    st.push(S({ title: "In I einsetzen", say: `Setze ${vn("y")} = ${num(y0)} in I ein und rechne das Produkt aus.`, head: `Setze ${vn("y")} = ${num(y0)} in I ein:`,
+      tips: [`Rechne ${par(b1 * p)}·${par(y0)}.`, `${par(b1 * p)}·${par(y0)} = ${num(b1 * p * y0)}`],
+      chain: [R("⇒", term(L, "x", true) + prod(b1 * p, y0, false), num(c1 * p), vec([[L, "x"], [b1 * p * y0, null]]), vec([[c1 * p, null]])), E("⇔", [[L, "x"], [b1 * p * y0, null]], [[c1 * p, null]], ["l1"])] }));
+    st.push(S({ title: "Die Zahl links wegbringen", say: `Rechne auf beiden Seiten ${opAdd(-b1 * p * y0).t.replace(" ", "")}.`, ops: { last: opAdd(-b1 * p * y0) },
+      tips: ["Was du links machst, machst du auch rechts.", `${num(c1 * p)} ${-b1 * p * y0 < 0 ? "−" : "+"} ${Math.abs(b1 * p * y0)} = ${num(L * x0)}`],
+      chain: [E("⇔", [[L, "x"]], [[L * x0, null]], ["r0"])] }));
+    st.push(S({ title: `Nach ${NAME.x} auflösen`, say: `Teile beide Seiten durch ${L}.`, ops: { last: opDiv(L) },
+      tips: ["Teile die Zahl rechts durch " + L + ".", `${num(L * x0)} : ${L} = ${num(x0)}`], chain: [E("⇔", [[1, "x"]], [[x0, null]], ["r0"])] }));
+    return { sys, st, sol: { x: x0, y: y0 } };
+  }
+
+  /* ===== 3 Variablen: Gauß ===== */
+  function gauss() {
+    const x0 = nz(-4, 4), y0 = nz(-4, 4), z0 = nz(-4, 4);
+    const a = pick([1, 1, 1, 2]), b = nz(-3, 3), c = nz(-3, 3);
+    const k2 = nz(-3, 3), k3 = nz(-3, 3);
+    const row = (A, B, C) => [A, B, C, A * x0 + B * y0 + C * z0];
+    const r1 = row(a, b, c), r2 = row(k2 * a, rnd(-4, 4), rnd(-4, 4)), r3 = row(k3 * a, rnd(-4, 4), rnd(-4, 4));
+    const sub = (r, k) => r.map((v, i) => v - k * r1[i]);
+    const s2 = sub(r2, k2), s3 = sub(r3, k3); // [0, y, z, rhs]
+    const P = s2[1], Q = s3[1];
+    ensure(P !== 0 && Q !== 0 && s2[2] !== 0 && s3[2] !== 0 && Math.abs(P) <= 9 && Math.abs(Q) <= 9);
+    const g = gcd(P, Q); let mu = P / g, nu = -Q / g; if (mu < 0) { mu = -mu; nu = -nu; }
+    const t3 = s3.map((v, i) => mu * v + nu * s2[i]); // [0,0,Z,R]
+    const Z = t3[2], Rr = t3[3];
+    ensure(t3[1] === 0 && Z !== 0 && Math.abs(Z) <= 30 && small(...r1, ...r2, ...r3, ...s2, ...s3, Rr) && Math.abs(r1[3]) <= 25 && Math.abs(r2[3]) <= 30 && Math.abs(r3[3]) <= 30);
+    const bz = b * y0 + c * z0, rz = s2[2] * z0;
+    ensure(bz !== 0);
+    const L3 = (l, r, ask = []) => E(l, [[r[0], "x"], [r[1], "y"], [r[2], "z"]].filter(t => t[0] !== 0), [[r[3], null]], ask);
+    const askAll = r => { const a = []; let i = 0; for (const v of r.slice(0, 3)) if (v !== 0) a.push("l" + i++); a.push("r0"); return a; };
+    const sys = [L3("I", r1), L3("II", r2), L3("III", r3)];
+    const I = L3("I", r1), II = L3("II", s2);
+    const st = [S({ title: `${NAME.x} aus II und III entfernen`, say: `Ziel ist die Stufenform. Mit I bekommst du ${vn("x")} aus II und III weg. I bleibt immer stehen.`,
+      ops: { II: opComb([[1, "II"], [-k2, "I"]]), III: opComb([[1, "III"], [-k3, "I"]]) },
+      tips: ["Rechne Spalte für Spalte: Zahl aus II minus (Faktor mal Zahl aus I). Trage die Zahlen mit Vorzeichen ein.",
+        `II: ${num(r2[1])} − ${par(k2)}·${par(b)} = ${num(s2[1])},  ${num(r2[2])} − ${par(k2)}·${par(c)} = ${num(s2[2])},  ${num(r2[3])} − ${par(k2)}·${par(r1[3])} = ${num(s2[3])}`],
+      sys: [I, L3("II", s2, askAll(s2)), L3("III", s3, askAll(s3))] })];
+    st.push(S({ title: `${NAME.y} aus III entfernen`, say: `${vn("x")} ist aus II und III weg. Jetzt muss ${vn("y")} aus III verschwinden.`, ops: { III: opComb([[mu, "III"], [nu, "II"]]) },
+      tips: [`Rechne ${mu === 1 ? "" : mu + "·"}III ${nu < 0 ? "−" : "+"} ${Math.abs(nu) === 1 ? "" : Math.abs(nu) + "·"}II für jede Zahl. Beim ${vn("y")} kommt 0 heraus.`,
+        `${NAME.z}: ${mu}·${par(s3[2])} ${nu < 0 ? "−" : "+"} ${Math.abs(nu)}·${par(s2[2])} = ${num(Z)}  ·  rechts: ${mu}·${par(s3[3])} ${nu < 0 ? "−" : "+"} ${Math.abs(nu)}·${par(s2[3])} = ${num(Rr)}`],
+      sys: [I, II, L3("III", t3, ["l0", "r0"])] }));
+    if (Z !== 1) st.push(S({ title: `Stufenform! Nach ${NAME.z} auflösen`, say: `In III steht nur noch ${vn("z")}. Teile durch ${par(Z)}.`, ops: { III: opDiv(Z) },
+      tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(Rr)} : ${par(Z)} = ${num(z0)}`], sys: [I, II, E("III", [[1, "z"]], [[z0, null]], ["r0"])] }));
+    st.push(S({ title: `${NAME.y} berechnen`, say: `Jetzt von unten nach oben: Setze ${vn("z")} = ${num(z0)} in II ein.`, head: `Setze ${vn("z")} = ${num(z0)} in II ein:`,
+      tips: [`Rechne ${par(s2[2])}·${par(z0)}.`, `${par(s2[2])}·${par(z0)} = ${num(rz)}`],
+      chain: [R("⇒", term(P, "y", true) + prod(s2[2], z0, false), num(s2[3]), vec([[P, "y"], [rz, null]]), vec([[s2[3], null]])), E("⇔", [[P, "y"], [rz, null]], [[s2[3], null]], ["l1"])] }));
+    st.push(S({ title: "Die Zahl links wegbringen", say: `Rechne auf beiden Seiten ${opAdd(-rz).t.replace(" ", "")}.`, ops: { last: opAdd(-rz) },
+      tips: ["Was du links machst, machst du auch rechts.", `${num(s2[3])} ${-rz < 0 ? "−" : "+"} ${Math.abs(rz)} = ${num(P * y0)}`],
+      chain: [E("⇔", [[P, "y"]], [[P * y0, null]], ["r0"])] }));
+    if (P !== 1) st.push(S({ title: `Nach ${NAME.y} auflösen`, say: `Teile beide Seiten durch ${par(P)}.`, ops: { last: opDiv(P) },
+      tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(P * y0)} : ${par(P)} = ${num(y0)}`], chain: [E("⇔", [[1, "y"]], [[y0, null]], ["r0"])] }));
+    st.push(S({ title: `${NAME.x} berechnen`, say: `Setze ${vn("y")} = ${num(y0)} und ${vn("z")} = ${num(z0)} in I ein.`, head: `Setze ${vn("y")} = ${num(y0)} und ${vn("z")} = ${num(z0)} in I ein:`,
+      tips: [`Rechne ${par(b)}·${par(y0)} und ${par(c)}·${par(z0)} und fasse zusammen.`, `${num(b * y0)} ${c * z0 < 0 ? "−" : "+"} ${Math.abs(c * z0)} = ${num(bz)}`],
+      chain: [R("⇒", term(a, "x", true) + prod(b, y0, false) + prod(c, z0, false), num(r1[3]), vec([[a, "x"], [bz, null]]), vec([[r1[3], null]])), E("⇔", [[a, "x"], [bz, null]], [[r1[3], null]], ["l1"])] }));
+    st.push(S({ title: "Die Zahl links wegbringen", say: `Rechne auf beiden Seiten ${opAdd(-bz).t.replace(" ", "")}.`, ops: { last: opAdd(-bz) },
+      tips: ["Was du links machst, machst du auch rechts.", `${num(r1[3])} ${-bz < 0 ? "−" : "+"} ${Math.abs(bz)} = ${num(a * x0)}`],
+      chain: [E("⇔", [[a, "x"]], [[a * x0, null]], ["r0"])] }));
+    if (a !== 1) st.push(S({ title: `Nach ${NAME.x} auflösen`, say: `Teile beide Seiten durch ${a}.`, ops: { last: opDiv(a) },
+      tips: ["Teile die Zahl rechts durch " + a + ".", `${num(a * x0)} : ${a} = ${num(x0)}`], chain: [E("⇔", [[1, "x"]], [[x0, null]], ["r0"])] }));
+    return { sys, st, sol: { x: x0, y: y0, z: z0 } };
+  }
+
+  const GEN = { einsetz: [einsetzA, einsetzB], gleich: [gleichA, gleichB], add: [addA, addB], gauss: [gauss] };
+  function make(method) {
+    for (let i = 0; i < 5000; i++) {
+      try {
+        const t = pick(GEN[method])();
+        t.method = method; t.vars = Object.keys(t.sol);
+        t.st.push(final(t.vars));
+        return t;
+      } catch (e) { if (e !== "retry") throw e; }
+    }
+    throw new Error("Keine Aufgabe gefunden");
+  }
+  return { make, setNames, vn, num, par, term, expr, vadd, vmul, ROM };
+})();
+</script>
+
+<script>
+const DATA = {"key": "3var", "title": "LGS mit 3 Variablen", "sub": "Mathematik Q1 · Gauß-Algorithmus (Stufenform) · jedes Mal eine neue Aufgabe", "names": {"x": "x<sub>1</sub>", "y": "x<sub>2</sub>", "z": "x<sub>3</sub>"}, "methods": {"gauss": {"name": "Gauß-Algorithmus", "first": "Ziel ist die Stufenform. Womit bekommst du x₁ aus II und III weg?", "extra": "<p style='margin:6px 0 0'>Ziel ist die <b>Stufenform</b>:</p><div class='stairs' aria-label='Stufenform'><span>I</span><span class='f'>x₁</span><span class='f'>x₂</span><span class='f'>x₃</span><span>=</span><span>…</span><span>II</span><span class='z'>0</span><span class='f'>x₂</span><span class='f'>x₃</span><span>=</span><span>…</span><span>III</span><span class='z'>0</span><span class='z'>0</span><span class='f'>x₃</span><span>=</span><span>…</span></div>", "howto": ["Mit I die Variable x₁ aus II und III entfernen. I bleibt stehen.", "Mit II die Variable x₂ aus III entfernen. Jetzt hast du die Stufenform.", "III nach x₃ auflösen.", "Von unten nach oben einsetzen: x₃ in II → x₂. Dann x₂ und x₃ in I → x₁.", "Lösungsmenge 𝕃 notieren und Probe machen."]}}};
+ENGINE.setNames(DATA.names);
+const { vn, num, par, term, expr, ROM } = ENGINE;
+const $ = id => document.getElementById(id);
+const stage = $("stage"), prog = $("progress"), prevB = $("prev"), nextB = $("next"), playB = $("play");
+
+let method = Object.keys(DATA.methods)[0], mode = "ueben", task = null, cur = 0, solved = [], timer = null, tipN = 0;
+try { const m = localStorage.getItem("lgs-method-" + DATA.key); if (m && DATA.methods[m]) method = m; } catch (e) {}
+
+/* ---- Blöcke des Rechenblatts aufbauen ---- */
+function buildBlocks() {
+  const blocks = [{ start: true, type: "sys", rows: task.sys.map(r => ({ ...r, step: 0 })) }];
+  task.st.forEach((s, k) => {
+    const i = k + 1, last = blocks[blocks.length - 1];
+    for (const [key, op] of Object.entries(s.ops)) {
+      const row = key === "last" ? last.rows[last.rows.length - 1] : last.rows.find(r => r.l === key);
+      row.op = op; row.opstep = i;
+    }
+    if (s.final) blocks.push({ type: "loes", step: i, rows: [] });
+    else if (s.sys) blocks.push({ type: "sys", rows: s.sys.map((r, j) => ({ ...r, step: i, chg: rowKey(r) !== rowKey(last.rows[j]) })) });
+    else if (s.head) blocks.push({ type: "chain", head: s.head, step: i, rows: s.chain.map(r => ({ ...r, step: i })) });
+    else s.chain.forEach(r => last.rows.push({ ...r, step: i }));
+  });
+  return blocks;
+}
+const rowKey = r => JSON.stringify([r.L, r.R]);
+const isFin = r => r.k === "E" && r.lhs.length === 1 && r.lhs[0][0] === 1 && r.lhs[0][1] && r.rhs.length === 1 && !r.rhs[0][1];
+const box = (ans, id) => `<input class="box" data-ans="${ans}" data-id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Zahl">`;
+
+/* Term mit Kästchen (Vorzeichen steckt im Kästchen) */
+function sideHTML(terms, prefix, ask, live, idp) {
+  let h = "", first = true;
+  terms.forEach(([c, v], i) => {
+    const asked = live && ask.includes(prefix + i);
+    if (c === 0 && !asked && terms.length > 1) return;
+    if (asked) { h += (first ? "" : " ") + box(c, idp + prefix + i) + (v ? vn(v) : ""); }
+    else h += c === 0 ? (first ? "0" : "") : term(c, v, first);
+    first = false;
+  });
+  return h || "0";
+}
+function renderSheet(animate) {
+  const blocks = buildBlocks(), V = task.vars;
+  let html = "";
+  for (const b of blocks) {
+    const visStep = b.step ?? Math.min(...b.rows.map(r => r.step));
+    if (visStep > cur) continue;
+    if (b.type === "loes") {
+      const live = mode === "ueben" && cur === visStep && !solved[cur];
+      const vals = V.map(v => live ? box(task.sol[v], "L" + v) : num(task.sol[v]));
+      html += `<div class="blk ${animate && visStep === cur ? "" : ""}"><div class="loes ${animate && visStep === cur ? "c in" : ""}">𝕃 = { (${vals.join(" | ")}) }</div></div>`;
+      continue;
+    }
+    const grid = b.type === "sys" && b.rows.every(r => r.k === "E" && r.rhs.every(t => !t[1]) && r.lhs.every(t => t[1]));
+    const cols = grid ? `auto repeat(${V.length}, auto) auto auto auto` : "auto auto auto auto auto";
+    html += `<div class="blk${b.start ? " start" : ""}" style="grid-template-columns:${cols}">`;
+    if (b.head) html += `<div class="head${animate && b.step === cur ? " c in" : ""}" style="font-size:15px">${b.head}</div>`;
+    b.rows.forEach((r, ri) => {
+      if (r.step > cur) return;
+      const live = mode === "ueben" && r.step === cur && !solved[cur] && r.k === "E" && r.ask.length;
+      const newRow = animate && r.step === cur && cur > 0;
+      const hl = isFin(r) && r.step > 0 ? " fin" : (r.chg ? " chg" : "");
+      const cell = (cls, h) => `<div class="c ${cls}${hl}${newRow ? " in" : ""}"><span>${h}</span></div>`;
+      const idp = `r${ri}b${blocks.indexOf(b)}`;
+      html += cell("lab", r.l);
+      if (grid) {
+        let first = true;
+        for (const v of V) {
+          const i = r.lhs.findIndex(t => t[1] === v);
+          let h = "";
+          if (i >= 0 && r.lhs[i][0] !== 0) {
+            const c = r.lhs[i][0];
+            h = live && r.ask.includes("l" + i) ? box(c, idp + "l" + i) + vn(v) : term(c, v, first);
+            first = false;
+          }
+          html += cell("t", h);
+        }
+        html += cell("eq", "=") + cell("rhs", sideHTML(r.rhs, "r", r.ask, live, idp));
+      } else {
+        html += cell("lhs", r.k === "R" ? r.lhsH : sideHTML(r.lhs, "l", r.ask, live, idp)) + cell("eq", "=") + cell("rhs", r.k === "R" ? r.rhsH : sideHTML(r.rhs, "r", r.ask, live, idp));
+      }
+      const showOp = r.op && r.opstep <= cur;
+      html += `<div class="c op${showOp ? "" : " empty"}${animate && showOp && r.opstep === cur ? " opin" : ""}">${showOp ? r.op.t : ""}</div>`;
+    });
+    html += "</div>";
+  }
+  return html;
+}
+
+/* ---- Seite zeichnen ---- */
+function render(animate = true) {
+  const n = task.st.length, s = cur > 0 ? task.st[cur - 1] : null, M = DATA.methods[method];
+  stage.className = animate ? "anim" : "";
+  let head;
+  if (cur === 0) head = `<p class="eyebrow">${M.name} · Aufgabe</p><h2>Löse das LGS</h2><p class="say">${M.first}</p>`;
+  else head = `<p class="eyebrow">${M.name} · Schritt ${cur} von ${n}</p><h2>${s.title}</h2><p class="say">${s.say}</p>`;
+  let body = `<div class="sheet">${renderSheet(animate)}</div>`;
+  const allDone = cur === n && (mode === "vor" || solved[n]);
+  if (mode === "ueben" && cur > 0 && !solved[cur]) {
+    const needs = /class="box"/.test(body);
+    body += `<div class="actions">${needs ? `<button class="btn primary" id="check" type="button">Prüfen</button>
+      <button class="link" id="tip" type="button">${tipN < s.tips.length ? `Tipp ${tipN + 1} anzeigen` : "Alle Tipps angezeigt"}</button>
+      <button class="link" id="show" type="button">Lösung zeigen</button>` : `<button class="btn primary" id="go" type="button">Verstanden, weiter ▶</button>`}</div>
+      <div id="tips">${s.tips.slice(0, tipN).map((t, i) => `<div class="hint">💡 <b>Tipp ${i + 1}:</b> ${t}</div>`).join("")}</div><div id="out"></div>`;
+  }
+  if (mode === "ueben" && cur === 0) body += `<div class="actions"><button class="btn primary" id="go" type="button">Los geht's ▶</button></div>`;
+  if (allDone) body += doneHTML();
+  stage.innerHTML = head + body;
+  prog.innerHTML = Array.from({ length: n + 1 }, (_, i) => `<span class="${i === cur ? "cur" : i < cur ? "ok" : ""}">${i === 0 ? "▶" : i}</span>`).join("");
+  $("controls").style.display = mode === "vor" ? "" : "none";
+  prevB.disabled = cur === 0;
+  nextB.textContent = cur === n ? "Neue Aufgabe" : "Weiter";
+  const first = stage.querySelector("input.box"); if (first && animate && mode === "ueben") setTimeout(() => first.focus({ preventScroll: true }), 650);
+  if (animate && cur > 0) {
+    const lastNew = [...stage.querySelectorAll(".sheet .in, .fin-card")].pop();
+    if (lastNew) setTimeout(() => { const r = lastNew.getBoundingClientRect(); const over = r.bottom - window.innerHeight + 24; if (over > 0) window.scrollBy({ top: over, behavior: "smooth" }); }, 120);
+  }
+}
+function doneHTML() {
+  const V = task.vars;
+  const pr = task.sys.map((r, i) => {
+    const side = ts => ts.map(([c, v], j) => v ? (j === 0 ? (c < 0 ? "−" : "") : (c < 0 ? " − " : " + ")) + (Math.abs(c) === 1 ? "" : Math.abs(c) + "·") + par(task.sol[v]) : term(c, null, j === 0)).join("");
+    return `<div><b>${ROM[i]}:</b> ${side(r.lhs)} = ${side(r.rhs)} <span style="color:var(--good)">✓</span></div>`;
+  }).join("");
+  return `<div class="fin-card"><h3>${mode === "ueben" ? "Super, geschafft! 🎉" : "Fertig!"}</h3>
+    <div class="L">𝕃 = { (${V.map(v => num(task.sol[v])).join(" | ")}) }</div>
+    <div><b>Probe:</b> Setze die Lösung in alle Ausgangsgleichungen ein.</div><div class="pr">${pr}</div>
+    <div class="actions"><button class="btn primary" id="again" type="button">🎲 Neue Aufgabe</button></div></div>`;
+}
+
+/* ---- Prüfen ---- */
+const parse = s => { s = s.replace(/[−–]/g, "-").replace(/\s+/g, "").replace(",", "."); if (s === "" ) return null; if (!/^[+-]?\d+(\.\d+)?$/.test(s)) return NaN; return Number(s); };
+function check() {
+  const inputs = [...stage.querySelectorAll("input.box")];
+  let empty = 0, wrong = 0;
+  inputs.forEach(inp => {
+    inp.classList.remove("ok", "bad");
+    const v = parse(inp.value);
+    if (v === null) { empty++; return; }
+    const ok = v === +inp.dataset.ans;
+    inp.classList.add(ok ? "ok" : "bad"); if (!ok) wrong++;
+  });
+  const out = $("out");
+  if (!wrong && !empty) {
+    out.innerHTML = `<div class="fb ok">Richtig! ✓</div>`;
+    solved[cur] = true;
+    setTimeout(() => advance(), 750);
+  } else if (wrong) out.innerHTML = `<div class="fb no">Die orangen Kästchen stimmen noch nicht. Achte auf das Vorzeichen und schau dir den Tipp an.</div>`;
+  else out.innerHTML = `<div class="fb no">Bisher alles richtig. Fülle noch die leeren Kästchen aus.</div>`;
+}
+function advance() {
+  tipN = 0;
+  if (cur < task.st.length) { cur++; render(true); }
+  else render(false);
+}
+function showSolution() {
+  stage.querySelectorAll("input.box").forEach(inp => { inp.value = num(+inp.dataset.ans); inp.classList.remove("bad", "ok"); inp.classList.add("shown"); });
+  $("out").innerHTML = `<div class="fb no">So wäre es richtig. Präg dir den Schritt ein und klicke auf „Prüfen“, um weiterzumachen.</div>`;
+}
+
+/* ---- Steuerung ---- */
+function newTask() {
+  stopPlay();
+  task = ENGINE.make(method); cur = 0; solved = []; tipN = 0;
+  render(true);
+}
+function setMethod(m) { method = m; try { localStorage.setItem("lgs-method-" + DATA.key, m); } catch (e) {} drawChips(); newTask(); }
+function setMode(m) { mode = m; stopPlay(); drawChips(); cur = 0; solved = []; tipN = 0; render(true); }
+function drawChips() {
+  const ms = Object.entries(DATA.methods);
+  $("methods").innerHTML = ms.length > 1 ? ms.map(([k, m]) => `<button type="button" data-m="${k}" aria-pressed="${k === method}">${m.name}</button>`).join("") : "";
+  $("methods").style.display = ms.length > 1 ? "" : "none";
+  document.querySelectorAll("#modes [data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  const M = DATA.methods[method];
+  $("howto").innerHTML = `<summary>So geht's: ${M.name}</summary>${M.extra || ""}<ol>${M.howto.map(h => `<li>${h}</li>`).join("")}</ol>`;
+}
+function schedule() {
+  clearTimeout(timer);
+  if (cur >= task.st.length) { stopPlay(); return; }
+  timer = setTimeout(() => { cur++; render(true); schedule(); }, cur === 0 ? 3500 : 5000);
+}
+function stopPlay() { clearTimeout(timer); timer = null; playB.textContent = "▶ Automatisch abspielen"; }
+playB.onclick = () => { if (timer) stopPlay(); else { if (cur >= task.st.length) cur = 0; playB.textContent = "⏸ Pause"; render(true); schedule(); } };
+prevB.onclick = () => { stopPlay(); if (cur > 0) { cur--; render(false); } };
+nextB.onclick = () => { stopPlay(); if (cur >= task.st.length) newTask(); else { cur++; render(true); } };
+$("methods").onclick = e => { const b = e.target.closest("[data-m]"); if (b) setMethod(b.dataset.m); };
+$("modes").onclick = e => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); };
+$("newTask").onclick = newTask;
+stage.addEventListener("click", e => {
+  const id = e.target.id;
+  if (id === "check") check();
+  if (id === "go") { solved[cur] = true; advance(); }
+  if (id === "again") newTask();
+  if (id === "show") showSolution();
+  if (id === "tip") { const s = task.st[cur - 1]; if (tipN < s.tips.length) { tipN++; $("tips").insertAdjacentHTML("beforeend", `<div class="hint">💡 <b>Tipp ${tipN}:</b> ${s.tips[tipN - 1]}</div>`); e.target.textContent = tipN < s.tips.length ? `Tipp ${tipN + 1} anzeigen` : "Alle Tipps angezeigt"; e.target.disabled = tipN >= s.tips.length; } }
+});
+stage.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input.box")) check(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input") || mode !== "vor") return;
+  if (e.key === "ArrowRight") nextB.click();
+  if (e.key === "ArrowLeft") prevB.click();
+});
+drawChips();
+newTask();
+</script>
+</body>
+</html>

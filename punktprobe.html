@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Punktprobe</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lexend:wght@400;500;700&display=swap">
+<style>
+:root {
+  --bg: #eef1fb; --card: #ffffff; --ink: #16193a; --muted: #5a5f80; --line: #d5daf0;
+  --brand: #0033ff; --brand-ink: #ffffff; --fill: #ff9f1c; --fill-soft: #ffe4bf; --cell: #f4f6fd;
+  --good: #1f8a4c; --good-bg: #e2f5ea; --warn: #b25e00; --warn-bg: #fff1dc; --tip-bg: #f1f3fa;
+  --op: #1d6b45; --vx: #1f5fbf; --vy: #7b3fa0; --vz: #d06a00; --chg: #e6f3ea; --fin: #ffe9cc;
+  --font-display: "Baloo 2", "Comic Sans MS", system-ui, sans-serif;
+  --font-body: "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1024; --card: #181b36; --ink: #eef0ff; --muted: #a6abd0; --line: #2d3260;
+    --brand: #2f5bff; --fill: #ffb347; --fill-soft: #4a3518; --cell: #22264a; --good: #5fd18f; --good-bg: #173a29;
+    --warn: #ffb44d; --warn-bg: #3d2a10; --tip-bg: #20244a; --op: #6fd39b; --vx: #7fb2ff; --vy: #d29cf0; --vz: #ffb257;
+    --chg: #1d3328; --fin: #45321a; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.55;
+  padding: 20px max(16px, env(safe-area-inset-left, 0px)) 32px max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+header.bar { background: var(--brand); color: var(--brand-ink); border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 16px; }
+.logo { background: #fff; border-radius: 8px; padding: 6px; flex: none; }
+.logo div { background: #808080; color: #fff; border-radius: 5px; width: 46px; height: 46px; display: grid; place-items: center; font: 800 12px/1.05 Georgia, serif; text-align: left; padding-left: 6px; }
+.bar h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(22px, 4.4vw, 30px); line-height: 1.1; margin: 0; }
+.bar p { margin: 2px 0 0; font-size: 14px; opacity: .9; }
+.card { background: var(--card); border-radius: 16px; border: 1px solid var(--line); padding: clamp(16px, 4vw, 30px); min-width: 0; }
+.road { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.road button { font: 500 15px var(--font-body); border: 2px solid var(--line); border-radius: 999px; padding: 5px 13px; color: var(--muted); background: var(--card); cursor: pointer; }
+.road button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); font-weight: 700; background: var(--tip-bg); }
+.road .new { border-color: var(--fill); background: var(--fill-soft); color: var(--ink); font-weight: 700; }
+.progress { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.progress span { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); color: var(--muted); font: 700 13px var(--font-body); display: grid; place-items: center; }
+.progress span.cur { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.progress span.ok { border-color: var(--good); color: var(--good); }
+.eyebrow { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin: 16px 0 2px; }
+h2 { font-family: var(--font-display); font-weight: 800; font-size: clamp(23px, 5vw, 30px); line-height: 1.15; margin: 0 0 6px; }
+.say { font-size: 17px; margin: 4px 0 10px; max-width: 62ch; }
+.rule { background: var(--tip-bg); border-left: 5px solid var(--brand); border-radius: 10px; padding: 10px 14px; margin: 10px 0 0; font-size: 15px; }
+.rule summary { cursor: pointer; font-weight: 700; color: var(--brand); }
+.rule ol { margin: 6px 0 2px; padding-left: 1.3em; }
+.anim .say, .anim .new-in { animation: fadein .45s both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Rechenblatt im Stil des Tafelbilds */
+.sheet { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 8px 0 4px; padding-bottom: 4px; }
+.blk { display: grid; align-items: stretch; row-gap: 2px; width: max-content; min-width: 100%; padding: 8px 0; border-top: 2.5px dashed #6d8fd6; }
+.blk:first-child { border-top: 0; }
+.blk.start { background: var(--tip-bg); border-radius: 10px; padding: 8px 6px; }
+.head { grid-column: 1 / -1; font-weight: 700; color: var(--muted); font-size: 15px; padding: 2px 4px 4px; white-space: normal; }
+.c { white-space: nowrap; font-size: clamp(17px, 4.6vw, 22px); font-weight: 600; padding: 3px 4px; line-height: 1.5; }
+.c.lab { font-weight: 800; color: var(--op); font-size: 16px; padding-right: 10px; }
+.c { display: flex; align-items: center; } .c.t, .c.lhs { justify-content: flex-end; } .c.eq { justify-content: center; } .c.rhs { justify-content: flex-start; } .c.op { align-self: center; }
+.c.op { color: var(--op); font-weight: 800; font-size: 17px; border-left: 3px solid var(--op); margin-left: 8px; padding-left: 10px; }
+.c.op.empty { border-left-color: transparent; }
+.c.chg { background: var(--chg); } .c.fin { background: var(--fin); }
+.c.op.chg, .c.op.fin { background: transparent; }
+.v { font-family: "Times New Roman", Georgia, serif; font-style: italic; font-weight: 700; font-size: 1.1em; }
+.v sub { font-style: normal; font-size: .62em; }
+.vx { color: var(--vx); } .vy { color: var(--vy); } .vz { color: var(--vz); }
+.anim .c.in { animation: fadein .45s both; animation-delay: .5s; }
+.anim .c.opin { animation: opin .55s both; }
+@keyframes opin { 0% { opacity: 0; transform: translateX(-10px) scale(.9); } 60% { opacity: 1; transform: translateX(2px) scale(1.12); } 100% { opacity: 1; transform: none; } }
+input.box { width: 2.5em; font: 700 19px var(--font-body); text-align: center; border: 2px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 2px; margin: 0 2px; }
+input.box:focus-visible { outline: 3px solid var(--fill); outline-offset: 1px; }
+input.box.ok { border-color: var(--good); background: var(--good-bg); }
+input.box.bad { border-color: var(--warn); background: var(--warn-bg); }
+input.box.shown { border-color: var(--brand); background: var(--tip-bg); }
+.loes { font-size: clamp(19px, 4.8vw, 24px); font-weight: 700; padding: 8px 4px; }
+
+.actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.btn { font: 700 16px var(--font-body); border-radius: 12px; padding: 11px 18px; cursor: pointer; border: 2px solid var(--brand); }
+.btn.primary { background: var(--brand); color: var(--brand-ink); }
+.btn.ghost { background: transparent; color: var(--brand); }
+.btn.play { border-color: var(--fill); background: var(--fill-soft); color: var(--ink); }
+.btn:disabled { opacity: .35; cursor: default; }
+.link { background: none; border: 0; color: var(--brand); font: 600 15px var(--font-body); cursor: pointer; padding: 4px 0; text-decoration: underline; }
+.link:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.fb { font-size: 15px; border-radius: 8px; padding: 8px 12px; margin-top: 10px; }
+.fb.ok { background: var(--good-bg); color: var(--good); }
+.fb.no { background: var(--warn-bg); color: var(--warn); }
+.hint { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.controls { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.fin-card { border: 3px solid var(--good); background: var(--good-bg); border-radius: 14px; padding: 14px 16px; margin-top: 12px; }
+.fin-card h3 { font-family: var(--font-display); margin: 0 0 4px; font-size: 24px; color: var(--good); }
+.fin-card .L { font-size: 22px; font-weight: 800; margin: 2px 0 8px; }
+.fin-card .pr div { margin: 2px 0; font-size: 16px; }
+.anim .fin-card { animation: fadein .5s both; }
+.stairs { display: grid; grid-template-columns: auto repeat(3, 2.2em) auto 2em; gap: 3px; margin: 8px 0; width: max-content; }
+.stairs span { text-align: center; border-radius: 4px; }
+.stairs .f { background: var(--chg); color: var(--op); font-weight: 700; }
+.stairs .z { color: var(--muted); }
+footer { text-align: center; font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .anim * { animation: none !important; } }
+/* Vektoren, Pfeile, Brüche */
+.vline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 5px; padding: 6px 4px; font-size: clamp(16px, 4.2vw, 21px); font-weight: 600; }
+.vline.start { background: var(--tip-bg); border-radius: 10px; padding: 10px 10px; }
+.vline .grp { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px 5px; margin-right: 18px; }
+.vline .grp:last-child { margin-right: 0; }
+.vec { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; padding: 1px .42em; margin: 0 1px; border-left: 2.5px solid currentColor; border-right: 2.5px solid currentColor; border-radius: 12px / 50%; vertical-align: middle; line-height: 1.35; min-width: 1.6em; }
+.vec > span { white-space: nowrap; padding: 1px 0; }
+.ar { display: inline-block; position: relative; padding-top: .32em; line-height: 1.1; }
+.ar::before { content: ""; position: absolute; left: 1px; right: 1px; top: .1em; border-top: 2px solid currentColor; }
+.ar::after { content: ""; position: absolute; right: 0; top: -.06em; width: .3em; height: .3em; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .85em; line-height: 1.05; margin: 0 2px; }
+.fr > span:first-child { border-bottom: 2px solid currentColor; padding: 0 3px; }
+.pt { white-space: nowrap; }
+.note { font-size: 16px; font-weight: 500; border-radius: 10px; padding: 8px 12px; margin: 6px 0; max-width: 62ch; }
+.note.ok { background: var(--good-bg); color: var(--ink); border-left: 5px solid var(--good); }
+.note.no { background: var(--warn-bg); color: var(--ink); border-left: 5px solid var(--warn); }
+.note.info { background: var(--tip-bg); border-left: 5px solid var(--brand); }
+.vt { color: var(--vz); } .vr { color: var(--vx); } .vs { color: var(--vy); }
+.choices { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.choices .btn { text-align: left; background: var(--card); color: var(--ink); }
+.choices .btn.wrong { border-color: var(--warn); background: var(--warn-bg); }
+.choices .btn.right { border-color: var(--good); background: var(--good-bg); }
+.fin-card .vline { padding-left: 0; }
+.anim .vline.in, .anim .note.in { animation: fadein .45s both; animation-delay: .35s; }
+</style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0033ff"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;font:700 15px Lexend,system-ui,sans-serif;color:var(--brand);text-decoration:none;padding:4px 2px;width:max-content">← Alle Übungen</a>
+  <header class="bar">
+    <div class="logo" aria-hidden="true"><div>P∈E<br>?</div></div>
+    <div>
+      <h1>Punktprobe</h1>
+      <p>Mathematik Q1 · Liegt der Punkt in der Ebene? · jedes Mal eine neue Aufgabe</p>
+    </div>
+  </header>
+
+  <main class="card" id="card" aria-live="polite">
+    <div class="road" id="methods"></div>
+    <div class="road" id="modes">
+      <button type="button" data-mode="ueben">✏️ Selbst rechnen</button>
+      <button type="button" data-mode="vor">👀 Vormachen</button>
+      <button type="button" class="new" id="newTask">🎲 Neue Aufgabe</button>
+    </div>
+    <details class="rule" id="howto"></details>
+    <div class="progress" id="progress"></div>
+    <div id="stage"></div>
+    <div class="controls" id="controls">
+      <button class="btn ghost" id="prev" type="button">Zurück</button>
+      <button class="btn play" id="play" type="button">▶ Automatisch abspielen</button>
+      <button class="btn primary" id="next" type="button">Weiter</button>
+    </div>
+  </main>
+
+  <footer>Tipp: Bei „Selbst rechnen“ trägst du die Zahlen mit Vorzeichen ein, z. B. −3 oder 5. Brüche schreibst du so: 1/4. Jedes Mal gibt es eine neue Aufgabe. Pfeiltasten ← → blättern beim Vormachen.</footer>
+</div>
+
+<script id="engine">
+const ENGINE = (function () {
+/* ===== Gemeinsame Hilfsfunktionen ===== */
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const nz = (a, b) => { let v; do { v = rnd(a, b); } while (v === 0); return v; };
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+const ensure = c => { if (!c) throw "retry"; };
+const rat = (n, d = 1) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; return [n / g, d / g]; };
+const num = n => (n < 0 ? "−" + (-n) : "" + n);
+const par = n => (n < 0 ? "(−" + (-n) + ")" : "" + n);
+const fr = ([n, d]) => d === 1 ? num(n) : `${n < 0 ? "−" : ""}<span class="fr"><span>${Math.abs(n)}</span><span>${d}</span></span>`;
+const fmtAns = ([n, d]) => d === 1 ? num(n) : (n < 0 ? "−" : "") + Math.abs(n) + "/" + d;
+const V = (name, cls) => `<span class="v ${cls}">${name}</span>`;
+const vr = V("r", "vr"), vs = V("s", "vs");
+const arw = name => `<span class="ar">${name}</span>`;
+const xv = `${arw(V("x", ""))}`;
+const vec = arr => `<span class="vec">${arr.map(x => `<span>${x}</span>`).join("")}</span>`;
+const pt = (name, P) => `<span class="pt">${name}(${P.map(num).join(" | ")})</span>`;
+const grp = (...parts) => parts.map(p => `<span class="grp">${p}</span>`).join("");
+const sameRat = (a, b) => a[0] * b[1] === b[0] * a[1];
+/* Term c·v mit Vorzeichen: first = erstes Glied */
+function term(c, v, first) {
+  if (c === 0) return "";
+  const a = Math.abs(c), body = v ? (a === 1 ? "" : a) + v : "" + a;
+  return first ? (c < 0 ? "−" : "") + body : ` ${c < 0 ? "−" : "+"} ${body}`;
+}
+const prod = (c, val, first) => (first ? (c < 0 ? "−" : "") : (c < 0 ? " − " : " + ")) + Math.abs(c) + "·" + par(val);
+function Builder() {
+  const T = { items: [], steps: [], boxes: [] };
+  T.B = (ans, shown, live) => {
+    const a = Array.isArray(ans) ? ans : [ans, 1];
+    T.boxes.push({ ans: a, shown: shown ?? fr(a), live: live ?? "□" });
+    return "⟦" + (T.boxes.length - 1) + "⟧";
+  };
+  T.step = o => { T.steps.push(Object.assign({ tips: [], say: "" }, o)); return T.steps.length; };
+  T.item = o => { T.items.push(o); return o; };
+  return T;
+}
+function makeWith(gen) {
+  for (let i = 0; i < 5000; i++) {
+    try { return gen(); } catch (e) { if (e !== "retry") throw e; }
+  }
+  throw new Error("Keine Aufgabe gefunden");
+}
+
+  const ex = terms => { let h = "", first = true; for (const [c, v] of terms) { if (c === 0) continue; h += term(c, v, first); first = false; } return h || "0"; };
+  const opAdd = c => (c < 0 ? "− " + (-c) : "+ " + c);
+
+  function genPP() {
+    const p = [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)];
+    const u = [nz(-3, 3), nz(-3, 3), rnd(-3, 3)], v = [nz(-3, 3), nz(-3, 3), rnd(-3, 3)];
+    ensure(u[0] * v[1] - u[1] * v[0] !== 0 && (u[2] !== 0 || v[2] !== 0) && p.some(x => x !== 0));
+    const r0 = nz(-3, 3), s0 = nz(-3, 3);
+    const P = p.map((x, i) => x + r0 * u[i] + s0 * v[i]);
+    const inE = Math.random() < 0.5;
+    if (!inE) P[2] += nz(-3, 3);
+    ensure(P.every(x => Math.abs(x) <= 12));
+    const c = P.map((x, i) => x - p[i]);
+    const coef = [u, v], NM = [vr, vs], VAL = [r0, s0], NAME = ["r", "s"];
+
+    /* Welche Variable wird aus II entfernt? Die mit den kleineren Faktoren. */
+    const opts = [0, 1].map(e => {
+      const k = 1 - e, a1 = coef[e][0], a2 = coef[e][1], g = gcd(a1, a2);
+      let mu = a1 / g, nu = a2 / g; if (mu < 0) { mu = -mu; nu = -nu; }
+      return { e, k, mu, nu, Bk: mu * coef[k][1] - nu * coef[k][0], Ck: mu * c[1] - nu * c[0], cost: mu + Math.abs(nu) + Math.random() * .5 };
+    }).sort((a, b) => a.cost - b.cost);
+    const { e, k, mu, nu, Bk, Ck } = opts[0];
+    ensure(Bk !== 0 && Math.abs(Bk) <= 20 && Math.abs(Ck) <= 60 && Ck === Bk * VAL[k]);
+    const E = NM[e], K = NM[k], e0 = VAL[e], k0 = VAL[k];
+    const L = u[2] * r0 + v[2] * s0;
+
+    const T = Builder();
+    T.intro = { title: "Punktprobe", say: "Liegt der Punkt P in der Ebene E? Setze den Ortsvektor von P mit der Ebenengleichung gleich." };
+    T.item({ t: "line", step: 0, start: true, html: grp(`E: ${xv} = ${vec(p.map(num))} + ${vr} · ${vec(u.map(num))} + ${vs} · ${vec(v.map(num))}`, pt("P", P)) });
+
+    let st = T.step({ title: "Gleichsetzen", say: `Liegt P in E, dann gibt es Zahlen ${vr} und ${vs}, für die die Ebenengleichung genau den Punkt P ergibt.` });
+    T.item({ t: "line", step: st, html: `${vec(p.map(num))} + ${vr} · ${vec(u.map(num))} + ${vs} · ${vec(v.map(num))} = ${vec(P.map(num))}` });
+
+    st = T.step({ title: "LGS aufstellen", say: `Schreibe die Vektorgleichung Zeile für Zeile auf. Trage die Zahlen vor ${vr} und ${vs} mit Vorzeichen ein.`,
+      tips: [`Zeile I: obere Zahlen. Zahl aus dem Stützvektor + ${vr} · (Zahl aus dem 1. Spannvektor) + ${vs} · (Zahl aus dem 2. Spannvektor) = Zahl von P. Steht im Vektor eine 0, trägst du 0 ein.`,
+        [0, 1, 2].map(i => `${["I", "II", "III"][i]}: ${ex([[p[i], ""], [u[i], vr], [v[i], vs]])} = ${num(P[i])}`).join(",  ")] });
+    const rowsA = [0, 1, 2].map(i => {
+      const hasP = p[i] !== 0, firstS = !hasP && u[i] === 0;
+      const lhs = (hasP ? num(p[i]) : "") + T.B(u[i], term(u[i], vr, !hasP), (hasP ? " + " : "") + "□" + vr) + T.B(v[i], term(v[i], vs, firstS), " + □" + vs);
+      return { l: ["I", "II", "III"][i], lhs, rhs: num(P[i]) };
+    });
+    T.item({ t: "lgs", step: st, rows: rowsA });
+
+    const plain = i => ex([[u[i], vr], [v[i], vs]]);
+    st = T.step({ title: "LGS ordnen", say: `Bringe die Zahlen ohne ${vr} und ${vs} auf die rechte Seite. Schreibe das neue LGS ganz auf.`,
+      tips: ["Was du links abziehst oder addierst, machst du auch rechts.", [0, 1, 2].filter(i => p[i] !== 0).map(i => `${["I", "II", "III"][i]}: ${num(P[i])} ${opAdd(-p[i])} = ${num(c[i])}`).join(",  ")] });
+    rowsA.forEach((r, i) => { if (p[i] !== 0) { r.op = opAdd(-p[i]); r.opStep = st; } });
+    const rowsB = [0, 1, 2].map(i => ({ l: ["I", "II", "III"][i], lhs: plain(i), rhs: p[i] !== 0 ? T.B(c[i]) : num(c[i]), cls: p[i] !== 0 ? "chg" : "" }));
+    T.item({ t: "lgs", step: st, rows: rowsB });
+
+    const rI = () => ({ l: "I", lhs: plain(0), rhs: num(c[0]) }), rIII = () => ({ l: "III", lhs: plain(2), rhs: num(c[2]) });
+    const comb = (mu === 1 ? "" : mu + "·") + "II" + (nu < 0 ? " + " : " − ") + (Math.abs(nu) === 1 ? "" : Math.abs(nu) + "·") + "I";
+    st = T.step({ title: `${NAME[e]} aus II entfernen`, say: `Berechne ${vr} und ${vs} mit I und II. III bleibt stehen, die brauchst du später für die Kontrolle. Rechne ${comb}, dann fällt ${E} in II weg.`,
+      tips: [`Rechne Spalte für Spalte: ${mu === 1 ? "" : mu + "·"}(Zahl aus II) ${nu < 0 ? "+" : "−"} ${Math.abs(nu) === 1 ? "" : Math.abs(nu) + "·"}(Zahl aus I). Bei ${E} kommt 0 heraus.`,
+        `${K}: ${mu}·${par(coef[k][1])} − ${par(nu)}·${par(coef[k][0])} = ${num(Bk)},  rechts: ${mu}·${par(c[1])} − ${par(nu)}·${par(c[0])} = ${num(Ck)}`] });
+    rowsB[1].op = comb; rowsB[1].opStep = st;
+    const rowII = { l: "II", lhs: T.B(Bk, term(Bk, K, true), "□" + K), rhs: T.B(Ck), cls: Bk === 1 ? "fin" : "chg" };
+    T.item({ t: "lgs", step: st, rows: [rI(), rowII, rIII()] });
+    if (Bk !== 1) {
+      st = T.step({ title: `Nach ${NAME[k]} auflösen`, say: `In II steht nur noch ${K}. Teile durch ${par(Bk)}.`, tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(Ck)} : ${par(Bk)} = ${num(k0)}`] });
+      rowII.op = ": " + par(Bk); rowII.opStep = st;
+      T.item({ t: "lgs", step: st, rows: [rI(), { l: "II", lhs: K, rhs: T.B(k0), cls: "fin" }, rIII()] });
+    }
+
+    /* In I einsetzen */
+    const ae = coef[e][0], ak = coef[k][0], pk = ak * k0;
+    st = T.step({ title: `${NAME[e]} berechnen`, say: `Setze ${K} = ${num(k0)} in I ein und rechne das Produkt aus.`, tips: [`Rechne ${par(ak)}·${par(k0)}.`, `${par(ak)}·${par(k0)} = ${num(pk)}`] });
+    const chainLhs = e === 0 ? term(ae, E, true) + prod(ak, k0, false) : prod(ak, k0, true) + term(ae, E, false);
+    const rowP = { l: "⇔", lhs: e === 0 ? term(ae, E, true) + T.B(pk, term(pk, null, false), " + □") : T.B(pk, num(pk), "□") + term(ae, E, false), rhs: num(c[0]) };
+    const chain = T.item({ t: "lgs", step: st, head: `Setze ${K} = ${num(k0)} in I ein:`, rows: [{ l: "⇒", lhs: chainLhs, rhs: num(c[0]) }, rowP] });
+    st = T.step({ title: "Die Zahl links wegbringen", say: `Rechne auf beiden Seiten ${opAdd(-pk)}.`, tips: ["Was du links machst, machst du auch rechts.", `${num(c[0])} ${opAdd(-pk)} = ${num(c[0] - pk)}`] });
+    rowP.op = opAdd(-pk); rowP.opStep = st;
+    const rowQ = { l: "⇔", lhs: term(ae, E, true), rhs: T.B(c[0] - pk), step: st, cls: ae === 1 ? "fin" : "" };
+    chain.rows.push(rowQ);
+    if (ae !== 1) {
+      st = T.step({ title: `Nach ${NAME[e]} auflösen`, say: `Teile beide Seiten durch ${par(ae)}.`, tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", `${num(c[0] - pk)} : ${par(ae)} = ${num(e0)}`] });
+      rowQ.op = ": " + par(ae); rowQ.opStep = st;
+      chain.rows.push({ l: "⇔", lhs: E, rhs: T.B(e0), step: st, cls: "fin" });
+    }
+
+    /* Kontrolle mit III */
+    const prods = [[u[2], r0], [v[2], s0]].filter(([a]) => a !== 0);
+    const kl = prods.map(([a, val], i) => prod(a, val, i === 0)).join("");
+    st = T.step({ title: "Kontrolle mit III", say: `Setze ${vr} = ${num(r0)} und ${vs} = ${num(s0)} in III ein. Rechne die linke Seite aus.`,
+      tips: ["Rechne zuerst die Produkte aus, dann addiere.", `${prods.map(([a, val], i) => (i === 0 ? num(a * val) : (a * val < 0 ? " − " : " + ") + Math.abs(a * val))).join("")} = ${num(L)}`] });
+    T.item({ t: "lgs", step: st, head: `Setze ${vr} = ${num(r0)} und ${vs} = ${num(s0)} in III ein:`, rows: [{ l: "⇒", lhs: kl, rhs: num(c[2]) }, { l: "⇔", lhs: T.B(L), rhs: num(c[2]) }] });
+
+    st = T.step({ title: "Wahre oder falsche Aussage?", say: "Vergleiche: Steht links und rechts dieselbe Zahl?",
+      tips: ["Wahre Aussage: Die Zahlen sind gleich, dann passen r und s auch in III."],
+      choice: { opts: ["Wahre Aussage ⇒ P liegt in E", "Falsche Aussage ⇒ P liegt nicht in E"], ans: inE ? 0 : 1,
+        why: inE ? `Schau noch mal: Links steht ${num(L)}, rechts steht ${num(c[2])}. Das ist dieselbe Zahl.` : `Schau noch mal: Links steht ${num(L)}, rechts steht ${num(c[2])}. Das ist nicht dieselbe Zahl.` } });
+    T.item({ t: "note", step: st, hideLive: true, cls: inE ? "ok" : "no",
+      html: inE ? `${num(L)} = ${num(c[2])} ✓ wahre Aussage. <b>P liegt in der Ebene E</b> (mit ${vr} = ${num(r0)}, ${vs} = ${num(s0)}).`
+                : `${num(L)} ≠ ${num(c[2])} ⇒ falsche Aussage (Widerspruch). <b>P liegt nicht in der Ebene E.</b>` });
+    T.done = inE
+      ? `<div class="L">P liegt in E</div><div>Probe mit ${vr} = ${num(r0)} und ${vs} = ${num(s0)}:</div><div class="vline">${vec(p.map(num))} ${r0 < 0 ? "−" : "+"} ${Math.abs(r0)} · ${vec(u.map(num))} ${s0 < 0 ? "−" : "+"} ${Math.abs(s0)} · ${vec(v.map(num))} = ${vec(P.map(num))} ✓</div>`
+      : `<div class="L">P liegt nicht in E</div><div>Mit I und II ergibt sich ${vr} = ${num(r0)} und ${vs} = ${num(s0)}. Diese Werte passen aber nicht zu III: ${num(L)} ≠ ${num(c[2])}.</div>`;
+    T.info = { p, u, v, P, inE, r0, s0, e, mu, nu, Bk, Ck, L, c };
+    return T;
+  }
+  return { make: () => makeWith(genPP), fmtAns };
+})();
+
+</script>
+
+<script>
+const DATA = {"key": "punkt", "methods": {"pp": {"name": "Punktprobe", "howto": ["Ortsvektor von P mit der Ebenengleichung gleichsetzen.", "LGS aufstellen (I, II, III) und ordnen: Zahlen nach rechts.", "Mit I und II die Parameter r und s berechnen (III bleibt stehen).", "Kontrolle: r und s in III einsetzen.", "Wahre Aussage ⇒ P liegt in E. Falsche Aussage ⇒ P liegt nicht in E."]}}};
+const $ = id => document.getElementById(id);
+const stage = $("stage"), prog = $("progress"), prevB = $("prev"), nextB = $("next"), playB = $("play");
+const { fmtAns } = ENGINE;
+
+let method = Object.keys(DATA.methods)[0], mode = "ueben", task = null, cur = 0, solved = [], timer = null, tipN = 0;
+try { const m = localStorage.getItem("ueb-method-" + DATA.key); if (m && DATA.methods[m]) method = m; } catch (e) {}
+
+const isLive = st => mode === "ueben" && st === cur && !solved[cur];
+const inputHTML = i => `<input class="box" data-i="${i}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Zahl">`;
+/* Platzhalter ⟦i⟧ durch Kästchen (live) oder fertigen Text ersetzen */
+function fill(html, live) {
+  return html.replace(/⟦(\d+)⟧/g, (_, i) => {
+    const b = task.boxes[+i];
+    return live ? b.live.replace("□", inputHTML(i)) : b.shown;
+  });
+}
+
+function renderSheet(animate) {
+  let html = "";
+  task.items.forEach(it => {
+    if (it.step > cur) return;
+    const live = isLive(it.step), fresh = animate && it.step === cur && cur > 0 ? " in" : "";
+    if (it.hideLive && live) return;
+    if (it.t === "line") html += `<div class="vline${it.start ? " start" : ""}${fresh}">${fill(it.html, live)}</div>`;
+    else if (it.t === "note") html += `<div class="note ${it.cls || "info"}${fresh}">${fill(it.html, live)}</div>`;
+    else if (it.t === "lgs") {
+      html += `<div class="blk" style="grid-template-columns:auto auto auto auto auto">`;
+      if (it.head) html += `<div class="head${fresh ? " c in" : ""}">${it.head}</div>`;
+      it.rows.forEach(r => {
+        const rs = r.step ?? it.step;
+        if (rs > cur) return;
+        const rl = isLive(rs), nw = animate && rs === cur && cur > 0 ? " in" : "";
+        const hl = r.cls ? " " + r.cls : "";
+        const cell = (cls, h) => `<div class="c ${cls}${hl}${nw}"><span>${fill(h, rl)}</span></div>`;
+        html += cell("lab", r.l) + cell("lhs", r.lhs) + cell("eq", r.eq || "=") + cell("rhs", r.rhs);
+        const showOp = r.op && r.opStep <= cur;
+        html += `<div class="c op${showOp ? "" : " empty"}${animate && showOp && r.opStep === cur ? " opin" : ""}">${showOp ? r.op : ""}</div>`;
+      });
+      html += `</div>`;
+    }
+  });
+  return html;
+}
+
+function render(animate = true) {
+  const n = task.steps.length, s = cur > 0 ? task.steps[cur - 1] : null, M = DATA.methods[method];
+  stage.className = animate ? "anim" : "";
+  let head;
+  if (cur === 0) head = `<p class="eyebrow">${M.name} · Aufgabe</p><h2>${task.intro.title}</h2><p class="say">${task.intro.say}</p>`;
+  else head = `<p class="eyebrow">${M.name} · Schritt ${cur} von ${n}</p><h2>${s.title}</h2><p class="say">${s.say}</p>`;
+  let body = `<div class="sheet">${renderSheet(animate)}</div>`;
+  const allDone = cur === n && (mode === "vor" || solved[n]);
+  if (mode === "ueben" && cur > 0 && !solved[cur]) {
+    const tipLink = s.tips.length ? `<button class="link" id="tip" type="button">Tipp 1 anzeigen</button>` : "";
+    if (s.choice) {
+      body += `<div class="actions"><div class="choices">${s.choice.opts.map((o, i) => `<button class="btn choice" data-c="${i}" type="button">${o}</button>`).join("")}</div>${tipLink}</div>`;
+    } else if (/class="box"/.test(body)) {
+      body += `<div class="actions"><button class="btn primary" id="check" type="button">Prüfen</button>${tipLink}
+        <button class="link" id="show" type="button">Lösung zeigen</button></div>`;
+    } else body += `<div class="actions"><button class="btn primary" id="go" type="button">Verstanden, weiter ▶</button></div>`;
+    body += `<div id="tips"></div><div id="out"></div>`;
+  }
+  if (mode === "ueben" && cur === 0) body += `<div class="actions"><button class="btn primary" id="go" type="button">Los geht's ▶</button></div>`;
+  if (allDone) body += `<div class="fin-card"><h3>${mode === "ueben" ? "Super, geschafft! 🎉" : "Fertig!"}</h3>${task.done}
+    <div class="actions"><button class="btn primary" id="again" type="button">🎲 Neue Aufgabe</button></div></div>`;
+  stage.innerHTML = head + body;
+  prog.innerHTML = Array.from({ length: n + 1 }, (_, i) => `<span class="${i === cur ? "cur" : i < cur ? "ok" : ""}">${i === 0 ? "▶" : i}</span>`).join("");
+  $("controls").style.display = mode === "vor" ? "" : "none";
+  prevB.disabled = cur === 0;
+  nextB.textContent = cur === n ? "Neue Aufgabe" : "Weiter";
+  const first = stage.querySelector("input.box"); if (first && animate && mode === "ueben") setTimeout(() => first.focus({ preventScroll: true }), 650);
+  if (animate && cur > 0) {
+    const lastNew = [...stage.querySelectorAll(".sheet .in, .fin-card")].pop();
+    if (lastNew) setTimeout(() => { const r = lastNew.getBoundingClientRect(); const over = r.bottom - window.innerHeight + 24; if (over > 0) window.scrollBy({ top: over, behavior: "smooth" }); }, 120);
+  }
+}
+
+/* ---- Prüfen: ganze Zahlen, Dezimalzahlen und Brüche (1/4) ---- */
+function parse(s) {
+  s = s.replace(/[−–]/g, "-").replace(/\s+/g, "").replace(",", ".");
+  if (s === "") return null;
+  let m = s.match(/^([+-]?)(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/);
+  if (!m) { m = s.match(/^([+-]?)\((-?\d+)\)$/); if (m) return (m[1] === "-" ? -1 : 1) * Number(m[2]); return NaN; }
+  const v = Number(m[2]) / (m[3] ? Number(m[3]) : 1);
+  return m[1] === "-" ? -v : v;
+}
+function check() {
+  const inputs = [...stage.querySelectorAll("input.box")];
+  let empty = 0, wrong = 0;
+  inputs.forEach(inp => {
+    inp.classList.remove("ok", "bad", "shown");
+    const v = parse(inp.value);
+    if (v === null) { empty++; return; }
+    const [n, d] = task.boxes[+inp.dataset.i].ans;
+    const ok = !isNaN(v) && Math.abs(v - n / d) < 1e-9;
+    inp.classList.add(ok ? "ok" : "bad"); if (!ok) wrong++;
+  });
+  const out = $("out");
+  if (!wrong && !empty) { out.innerHTML = `<div class="fb ok">Richtig! ✓</div>`; solved[cur] = true; setTimeout(advance, 750); }
+  else if (wrong) out.innerHTML = `<div class="fb no">Die orangen Kästchen stimmen noch nicht. Achte auf das Vorzeichen und schau dir den Tipp an.</div>`;
+  else out.innerHTML = `<div class="fb no">Bisher alles richtig. Fülle noch die leeren Kästchen aus.</div>`;
+}
+function choose(btn) {
+  const s = task.steps[cur - 1], i = +btn.dataset.c;
+  if (i === s.choice.ans) {
+    btn.classList.add("right"); stage.querySelectorAll(".choice").forEach(b => b.disabled = true);
+    $("out").innerHTML = `<div class="fb ok">Richtig! ✓</div>`; solved[cur] = true; setTimeout(advance, 800);
+  } else { btn.classList.add("wrong"); $("out").innerHTML = `<div class="fb no">${s.choice.why}</div>`; }
+}
+function advance() { tipN = 0; if (cur < task.steps.length) { cur++; render(true); } else render(false); }
+function showSolution() {
+  stage.querySelectorAll("input.box").forEach(inp => { inp.value = fmtAns(task.boxes[+inp.dataset.i].ans); inp.classList.remove("bad", "ok"); inp.classList.add("shown"); });
+  $("out").innerHTML = `<div class="fb no">So wäre es richtig. Präg dir den Schritt ein und klicke auf „Prüfen“, um weiterzumachen.</div>`;
+}
+
+/* ---- Steuerung ---- */
+function newTask() { stopPlay(); task = ENGINE.make(method); cur = 0; solved = []; tipN = 0; render(true); }
+function setMethod(m) { method = m; try { localStorage.setItem("ueb-method-" + DATA.key, m); } catch (e) {} drawChips(); newTask(); }
+function setMode(m) { mode = m; stopPlay(); drawChips(); cur = 0; solved = []; tipN = 0; render(true); }
+function drawChips() {
+  const ms = Object.entries(DATA.methods);
+  $("methods").innerHTML = ms.length > 1 ? ms.map(([k, m]) => `<button type="button" data-m="${k}" aria-pressed="${k === method}">${m.name}</button>`).join("") : "";
+  $("methods").style.display = ms.length > 1 ? "" : "none";
+  document.querySelectorAll("#modes [data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  const M = DATA.methods[method];
+  $("howto").innerHTML = `<summary>So geht's: ${M.name}</summary>${M.extra || ""}<ol>${M.howto.map(h => `<li>${h}</li>`).join("")}</ol>`;
+}
+function schedule() {
+  clearTimeout(timer);
+  if (cur >= task.steps.length) { stopPlay(); return; }
+  timer = setTimeout(() => { cur++; render(true); schedule(); }, cur === 0 ? 3500 : 5500);
+}
+function stopPlay() { clearTimeout(timer); timer = null; playB.textContent = "▶ Automatisch abspielen"; }
+playB.onclick = () => { if (timer) stopPlay(); else { if (cur >= task.steps.length) cur = 0; playB.textContent = "⏸ Pause"; render(true); schedule(); } };
+prevB.onclick = () => { stopPlay(); if (cur > 0) { cur--; render(false); } };
+nextB.onclick = () => { stopPlay(); if (cur >= task.steps.length) newTask(); else { cur++; render(true); } };
+$("methods").onclick = e => { const b = e.target.closest("[data-m]"); if (b) setMethod(b.dataset.m); };
+$("modes").onclick = e => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); };
+$("newTask").onclick = newTask;
+stage.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const id = t.id;
+  if (t.classList.contains("choice")) choose(t);
+  if (id === "check") check();
+  if (id === "go") { solved[cur] = true; advance(); }
+  if (id === "again") newTask();
+  if (id === "show") showSolution();
+  if (id === "tip") { const s = task.steps[cur - 1]; if (tipN < s.tips.length) { tipN++; $("tips").insertAdjacentHTML("beforeend", `<div class="hint">💡 <b>Tipp ${tipN}:</b> ${s.tips[tipN - 1]}</div>`); t.textContent = tipN < s.tips.length ? `Tipp ${tipN + 1} anzeigen` : "Alle Tipps angezeigt"; t.disabled = tipN >= s.tips.length; } }
+});
+stage.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input.box")) check(); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input") || mode !== "vor") return;
+  if (e.key === "ArrowRight") nextB.click();
+  if (e.key === "ArrowLeft") prevB.click();
+});
+drawChips();
+newTask();
+</script>
+</body>
+</html>
