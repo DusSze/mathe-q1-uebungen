@@ -60,27 +60,31 @@ const APP = {
         say("A und B sind 7 Längeneinheiten voneinander entfernt.", 4.6); } },
     { eyebrow: "Zusammenfassung", title: "Das Wichtigste", dur: 12000, html: () =>
       rule("Länge eines Vektors", `${bv} = ${root("v₁² + v₂² + v₃²")}<ul><li>Jede Zahl quadrieren, addieren, Wurzel ziehen.</li><li>(−3)² = 9: Quadrate sind nie negativ.</li><li>Geht die Wurzel nicht auf: auf zwei Nachkommastellen runden.</li></ul>`, 0) +
-      rule("Abstand zweier Punkte A und B", `<ol><li>${nAB} = B − A berechnen.</li><li>Die Länge |${nAB}| berechnen.</li></ol>`, 1) },
-    { eyebrow: "Probier es selbst", title: "Drei Aufgaben zum Üben", quiz: true }
+      rule("Abstand zweier Punkte A und B", `<ol><li>${nAB} = B − A berechnen.</li><li>Die Länge |${nAB}| berechnen.</li></ol>`, 1) }
   ],
-  makeTasks() {
-    const { v, L } = niceVec(9), s = L * L;
-    const t1 = { q: `Berechne die Länge des Vektors ${nv} = ${vec(v)}.`,
-      lines: [["Quadriere jede Zahl und addiere.", `${sqSum(v)} = ${B(s)}`], ["Ziehe die Wurzel.", `${bv} = ${B(L)}`]],
-      tips: ["Formel: |v| = √(v₁² + v₂² + v₃²).", `Quadrate: ${v.map(x => `${sq(x)} = ${x * x}`).join(", ")}.`, `Summe: ${sqVals(v)} = ${s}. Welche Zahl mal sich selbst ergibt ${s}?`],
-      sol: M(`${bv} = ${root(sqSum(v))} = ${root(sqVals(v))} = ${root(s)} = ${L}`), done: `${bv} = ${L}` };
-    const t2 = tryGen(() => { const { v: d, L: L2 } = niceVec(8); const Pa = [rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)], Pb = add(Pa, d); ensure(Pb.every(x => Math.abs(x) <= 9));
-      return { q: `Berechne den Abstand der Punkte ${pt("A", Pa)} und ${pt("B", Pb)}.`,
-        lines: [["Schritt 1: Vektor AB (Spitze minus Fuß)", `${nAB} = ${vecB(d)}`], ["Schritt 2: Länge von AB", `|${nAB}| = ${B(L2)}`]],
-        tips: ["Zuerst den Vektor AB = B − A berechnen, dann seine Länge.", `${nAB} = ${vec(Pb.map((b, i) => `${num(b)} − ${par(Pa[i])}`))} = ${vec(d)}`, `|${nAB}| = ${root(sqSum(d))} = ${root(sqVals(d))}`],
-        sol: M(`${nAB} = ${vec(Pb.map((b, i) => `${num(b)} − ${par(Pa[i])}`))} = ${vec(d)}`) + M(`|${nAB}| = ${root(sqSum(d))} = ${root(sqVals(d))} = ${root(L2 * L2)} = ${L2}`),
-        done: `Der Abstand ist ${L2}.` }; });
-    const t3 = tryGen(() => { const w = [nz(-6, 6), nz(-6, 6), rnd(-6, 6)]; const s3 = dot3(w, w); ensure(Math.sqrt(s3) % 1 !== 0 && s3 <= 90);
-      const l = Math.sqrt(s3);
-      return { q: `Berechne die Länge des Vektors ${arw("w")} = ${vec(w)}. Runde auf zwei Nachkommastellen.`,
-        lines: [["Quadriere jede Zahl und addiere.", `${sqSum(w)} = ${B(s3)}`], ["Ziehe die Wurzel und runde.", `|${arw("w")}| ≈ ${B(Math.round(l * 100) / 100, { tol: .0051, w: 1 })}`]],
-        tips: [`Quadrate: ${w.map(x => `${sq(x)} = ${x * x}`).join(", ")}.`, `Summe: ${s3}. Tippe √${s3} in den Taschenrechner.`, `√${s3} = ${String(l.toFixed(5)).replace(".", ",")}… Runde auf zwei Stellen nach dem Komma.`],
-        sol: M(`|${arw("w")}| = ${root(sqSum(w))} = ${root(sqVals(w))} = ${root(s3)} ≈ ${dec(l)}`), done: `|w| ≈ ${dec(l)}` }; });
-    return [t1, t2, t3];
-  }
+  exercises: [
+    () => { const { v, L } = niceVec(9), s = L * L;
+      return { title: "Länge eines Vektors", q: `Berechne die Länge des Vektors ${nv} = ${vec(v)}.`,
+        steps: [
+          { t: "Formel aufschreiben", say: "Jede Zahl quadrieren, addieren, dann die Wurzel ziehen.", m: M(`${bv} = ${root(sqSum(v))}`) },
+          { t: "Quadrate ausrechnen und addieren", say: "Quadrate sind nie negativ.", m: M(`${sqSum(v)} = ${sqVals(v)} = ${B(s)}`),
+            tips: [`${v.map(x => `${sq(x)} = ${x * x}`).join(", ")}`] },
+          { t: "Wurzel ziehen", say: `Welche Zahl mal sich selbst ergibt ${s}?`, m: M(`${bv} = ${root(s)} = ${B(L)}`), tips: [`${L} · ${L} = ${s}`] }],
+        done: M(`${bv} = ${L}`) }; },
+    () => { const { v: d, L } = niceVec(8); const Pa = [rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)], Pb = add(Pa, d); ensure(Pb.every(x => Math.abs(x) <= 9)); const s = L * L;
+      return { title: "Abstand zweier Punkte", q: `Berechne den Abstand der Punkte ${pt("A", Pa)} und ${pt("B", Pb)}.`,
+        steps: [
+          { t: "Schritt 1: Vektor AB", say: "Spitze minus Fuß, Zeile für Zeile.", m: M(`${nAB} = ${vec(Pb.map((b, i) => `${num(b)} − ${par(Pa[i])}`))} = ${vecB(d)}`),
+            tips: ["Rechne B − A.", `Obere Zeile: ${num(Pb[0])} − ${par(Pa[0])} = ${num(d[0])}`] },
+          { t: "Schritt 2: Quadrate addieren", say: "Jetzt die Länge von AB berechnen.", m: M(`${sqSum(d)} = ${sqVals(d)} = ${B(s)}`), tips: [`${d.map(x => `${sq(x)} = ${x * x}`).join(", ")}`] },
+          { t: "Schritt 3: Wurzel ziehen", m: M(`|${nAB}| = ${root(s)} = ${B(L)}`), tips: [`${L} · ${L} = ${s}`] }],
+        done: M(`Der Abstand von A und B ist ${L}.`) }; },
+    () => { const w = [nz(-6, 6), nz(-6, 6), rnd(-6, 6)], s = dot3(w, w); ensure(Math.sqrt(s) % 1 !== 0 && s <= 90); const l = Math.sqrt(s), nw = arw("w");
+      return { title: "Länge mit Runden", q: `Berechne die Länge des Vektors ${nw} = ${vec(w)}. Runde auf zwei Nachkommastellen.`,
+        steps: [
+          { t: "Quadrate ausrechnen und addieren", say: "Quadrate sind nie negativ.", m: M(`${sqSum(w)} = ${sqVals(w)} = ${B(s)}`), tips: [`${w.map(x => `${sq(x)} = ${x * x}`).join(", ")}`] },
+          { t: "Wurzel ziehen und runden", say: `Tippe √${s} in den Taschenrechner und runde auf zwei Stellen nach dem Komma.`,
+            m: M(`|${nw}| = ${root(s)} ≈ ${B(Math.round(l * 100) / 100, { tol: .0051, w: 1, shown: dec(l) })}`), tips: [`√${s} = ${l.toFixed(5).replace(".", ",")}…`] }],
+        done: M(`|${nw}| ≈ ${dec(l)}`) }; }
+  ]
 };

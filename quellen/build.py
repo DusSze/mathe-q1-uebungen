@@ -40,15 +40,21 @@ for datei, quelle, titel, unter, logo in SEITEN:
     </div>
   </header>
   <main class="card" id="card" aria-live="polite">
+    <div class="road" id="modes">
+      <button type="button" data-mode="erkl">📖 Erklärung</button>
+      <button type="button" data-mode="ueben">✏️ Selbst rechnen</button>
+      <button type="button" data-mode="vor">👀 Vormachen</button>
+      <button type="button" class="new" id="newTask">🎲 Neue Aufgabe</button>
+    </div>
     <nav class="progress" id="progress" aria-label="Schritte"></nav>
     <div id="stage"></div>
-    <div class="controls">
+    <div class="controls" id="controls">
       <button class="btn ghost" id="prev" type="button">Zurück</button>
       <button class="btn play" id="play" type="button">▶ Automatisch abspielen</button>
       <button class="btn primary" id="next" type="button">Weiter</button>
     </div>
   </main>
-  <footer>Tipp: Mit „Automatisch abspielen“ läuft die Erklärung wie ein Video. Du kannst auch mit den Pfeiltasten ← → blättern. Am Ende kannst du selbst üben – mit „Neue Aufgaben“ so oft du willst.</footer>
+  <footer>Tipp: Mit „Automatisch abspielen“ läuft die Erklärung wie ein Video. Du kannst auch mit den Pfeiltasten ← → blättern. „Vormachen“ rechnet dir eine Aufgabe Schritt für Schritt vor, bei „Selbst rechnen“ trägst du die Zahlen ein (Brüche als 1/2, Kommazahlen mit Komma). „Neue Aufgabe“ gibt jedes Mal neue Zahlen.</footer>
 </div>
 <script>
 {kit}

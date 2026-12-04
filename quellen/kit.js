@@ -179,101 +179,152 @@ function arcSvg(c, r, a1, a2, o = {}) {
   return `<path${o.d != null ? ` class="ani"${A(o.d)}` : ""} d="M${c[0]},${c[1]} L${p1[0]},${p1[1]} A${r},${r} 0 ${big} 0 ${p2[0]},${p2[1]} Z" fill="${o.fill || "rgba(224,123,0,.2)"}" stroke="${o.col || "var(--ca)"}" stroke-width="2.2"/>`;
 }
 
-/* ===== Folien-Engine ===== */
+/* ===== Engine: Erklärung (Folien) + Übung (Selbst rechnen / Vormachen / Neue Aufgabe) ===== */
+/* Kästchen in Übungsschritten: B() gibt einen Platzhalter ⟦i⟧ zurück, die Antwort steht in BX */
+let BX = [];
+const fmtNum = x => Number.isInteger(x) ? num(x) : dec(x, 2).replace(/,?0+$/, "");
+const B = (ans, o = {}) => { BX.push({ ans, tol: o.tol ?? (Number.isInteger(ans) ? 1e-9 : 6e-4), shown: o.shown ?? fmtNum(ans), w: o.w }); return "⟦" + (BX.length - 1) + "⟧"; };
+const vecB = arr => vec(arr.map(x => B(x)));
+/* Übungsaufgabe bauen: gen liefert { title, q, steps: [{ t, say, m, how, tips, choice }], done } */
+const makeEx = gen => tryGen(() => { BX = []; const T = gen(); T.boxes = BX; return T; });
+
 function startApp(APP) {
   const $ = id => document.getElementById(id);
   const stage = $("stage"), prog = $("progress"), prev = $("prev"), next = $("next"), playBtn = $("play");
-  const steps = APP.steps;
-  let cur = 0, timer = null, tasks = APP.makeTasks();
-  const key = "q1anim-" + APP.key;
+  const steps = APP.steps, key = "q1anim-" + APP.key;
+  let mode = "erkl", cur = 0, timer = null, task = null, solved = [], gi = Math.floor(Math.random() * APP.exercises.length);
+  const newTask = () => { gi = (gi + 1) % APP.exercises.length; task = makeEx(APP.exercises[gi]); solved = []; cur = 0; };
+  window.__task = () => task;
 
-  function render(animate = true) {
+  /* ---------- Darstellung ---------- */
+  const inputHTML = i => `<input class="box${task.boxes[i].w ? " w" : ""}" data-i="${i}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ergebnis">`;
+  const fill = (h, live) => (h || "").replace(/⟦(\d+)⟧/g, (_, i) => live ? inputHTML(+i) : `<span class="hl">${task.boxes[+i].shown}</span>`);
+  const nSteps = () => task.steps.length;
+  const isLive = j => mode === "ueben" && j === cur && !solved[j];
+
+  function renderEx(animate) {
+    const n = nSteps(), s = cur > 0 ? task.steps[cur - 1] : null;
+    let head = cur === 0 ? `<p class="eyebrow">${mode === "vor" ? "Vormachen" : "Selbst rechnen"} · Aufgabe</p><h2>${task.title}</h2>`
+      : `<p class="eyebrow">${mode === "vor" ? "Vormachen" : "Selbst rechnen"} · Schritt ${cur} von ${n}</p><h2>${s.t}</h2>${s.say ? `<p class="say">${s.say}</p>` : ""}`;
+    let body = `<div class="exq">${task.q}</div><div class="exlist">`;
+    task.steps.forEach((st, k) => {
+      const j = k + 1; if (j > cur) return;
+      const live = isLive(j), fresh = animate && j === cur ? " ani" : "";
+      body += `<div class="exstep${j === cur ? " now" : ""}${fresh}" style="--d:.15s"><div class="exh"><span class="exn">${j}</span>${st.t}</div>` +
+        (st.m ? `<div class="exm">${fill(st.m, live)}</div>` : "") +
+        (st.how && !live ? `<div class="exhow">${fill(st.how, false)}</div>` : "") +
+        (st.choice && !live ? `<div class="verdict ${st.choice.cls || "info"}">${st.choice.opts[st.choice.ans]}</div>` : "") + `</div>`;
+    });
+    body += `</div>`;
+    if (mode === "ueben" && cur === 0) body += `<div class="actions"><button class="btn primary" id="go" type="button">Los geht's ▶</button></div>`;
+    if (mode === "ueben" && cur > 0 && !solved[cur]) {
+      const tl = s.tips && s.tips.length ? `<button class="link" id="tip" type="button" data-n="0">Tipp 1 anzeigen</button>` : "";
+      if (s.choice) body += `<div class="actions"><div class="choices">${s.choice.opts.map((o, i) => `<button class="btn choice" data-c="${i}" type="button">${o}</button>`).join("")}</div>${tl}</div>`;
+      else if (/⟦\d+⟧/.test(s.m || "")) body += `<div class="actions"><button class="btn primary" id="check" type="button">Prüfen</button>${tl}<button class="link" id="show" type="button">Lösung zeigen</button></div>`;
+      else body += `<div class="actions"><button class="btn primary" id="go" type="button">Verstanden, weiter ▶</button></div>`;
+      body += `<div id="tips"></div><div id="out"></div>`;
+    }
+    if (cur === n && (mode === "vor" || solved[n])) body += `<div class="fin-card${animate ? " ani" : ""}" style="--d:.4s"><h3>${mode === "ueben" ? "Super, geschafft! 🎉" : "Fertig!"}</h3>${task.done}
+      <div class="actions"><button class="btn primary" id="again2" type="button">🎲 Neue Aufgabe</button>${mode === "vor" ? `<button class="btn ghost" id="toUeben" type="button">✏️ Jetzt selbst rechnen</button>` : ""}</div></div>`;
+    stage.innerHTML = head + body;
+    prog.innerHTML = Array.from({ length: n + 1 }, (_, i) => `<button type="button" data-go="${i}" ${i === cur ? 'aria-current="step"' : ""} class="${i < cur ? "done" : ""}" ${mode === "ueben" ? "disabled" : ""}>${i === 0 ? "▶" : i}</button>`).join("");
+    if (animate && cur > 0) setTimeout(() => { const el = stage.querySelector(".exstep.now"); if (el) { const r = el.getBoundingClientRect(); const over = r.bottom - window.innerHeight + 140; if (over > 0) window.scrollBy({ top: over, behavior: "smooth" }); } }, 100);
+    const first = stage.querySelector("input.box"); if (first && animate && mode === "ueben") setTimeout(() => first.focus({ preventScroll: true }), 500);
+  }
+  function renderErkl(animate) {
     const s = steps[cur];
-    stage.className = animate ? "anim" : "";
-    stage.innerHTML = `<p class="eyebrow">${s.eyebrow}</p><h2>${s.title}</h2>${s.quiz ? quizHTML() : s.html()}
-      ${s.quiz ? "" : `<button class="replay" type="button" id="again">Animation nochmal abspielen</button>`}`;
+    stage.innerHTML = `<p class="eyebrow">${s.eyebrow}</p><h2>${s.title}</h2>${s.html()}<button class="replay" type="button" id="again">Animation nochmal abspielen</button>` +
+      (cur === steps.length - 1 ? `<div class="actions"><button class="btn primary" id="toVor" type="button">👀 Beispiel vormachen lassen</button><button class="btn ghost" id="toUeben" type="button">✏️ Selbst rechnen</button></div>` : "");
     prog.innerHTML = steps.map((_, i) => `<button type="button" data-go="${i}" ${i === cur ? 'aria-current="step"' : ""} class="${i < cur ? "done" : ""}" aria-label="Schritt ${i + 1}">${i + 1}</button>`).join("");
-    prev.disabled = cur === 0;
-    next.textContent = cur === steps.length - 1 ? "Von vorne" : "Weiter";
     try { localStorage.setItem(key, cur); } catch (e) {}
   }
-  function go(i) { cur = (i + steps.length) % steps.length; render(); $("card").scrollIntoView({ block: "nearest" }); }
-
-  /* --- Übungen --- */
-  function quizHTML() {
-    return `<p class="say">${APP.quizIntro || "Rechne selbst. Trage deine Ergebnisse in die Kästchen ein und drücke „Prüfen“. Brüche kannst du so schreiben: 1/2, Kommazahlen mit Komma."}</p>
-      <div class="quizbar"><button class="btn new" type="button" id="newTasks">🎲 Neue Aufgaben</button></div>
-      <div class="quiz">${tasks.map((t, i) => `<div class="task" data-i="${i}">
-        <div class="tt">Aufgabe ${i + 1}</div><div class="q">${t.q}</div>${t.fig || ""}
-        <ol class="glines">${t.lines.map(([txt, m]) => `<li><span class="gtxt">${txt}</span><span class="m">${m}</span></li>`).join("")}</ol>
-        <div class="actions"><button class="btn primary check" type="button" data-i="${i}">Prüfen</button>
-          <button class="link tip" type="button" data-i="${i}" data-n="0">Tipp 1 anzeigen</button>
-          <button class="link solb" type="button" data-i="${i}">Lösung zeigen</button></div>
-        <div class="tips" id="tips${i}"></div><div id="out${i}"></div><div id="sol${i}"></div></div>`).join("")}</div>`;
+  function render(animate = true) {
+    stage.className = animate ? "anim" : "";
+    document.querySelectorAll("#modes [data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+    $("controls").style.display = mode === "ueben" ? "none" : "";
+    const last = mode === "erkl" ? steps.length - 1 : nSteps();
+    prev.disabled = cur === 0;
+    next.textContent = cur === last ? (mode === "erkl" ? "Von vorne" : "Neue Aufgabe") : "Weiter";
+    if (mode === "erkl") renderErkl(animate); else renderEx(animate);
   }
+  function setMode(m, fresh) { stopPlay(); if (m !== "erkl" && (fresh || mode === "erkl" || !task || (m === "ueben" && mode === "vor"))) newTask(); if (m === "ueben" && mode === "vor") { solved = []; } mode = m; cur = m === "ueben" ? 1 : 0; render(); $("card").scrollIntoView({ block: "start", behavior: "smooth" }); }
+  function go(i) {
+    const last = mode === "erkl" ? steps.length - 1 : nSteps();
+    if (i > last) { if (mode === "erkl") i = 0; else { newTask(); i = 0; } }
+    cur = Math.max(0, i); render();
+  }
+
+  /* ---------- Prüfen ---------- */
   function parse(s) {
     s = s.replace(/[−–]/g, "-").replace(/\s+/g, "").replace(",", ".").replace(/°$/, "");
     if (s === "") return null;
-    const m = s.match(/^([+-]?)(\d+(?:\.\d+)?|\.\d+)(?:\/(\d+(?:\.\d+)?))?$/);
-    if (!m) return NaN;
+    let m = s.match(/^([+-]?)(\d+(?:\.\d+)?|\.\d+)(?:\/(\d+(?:\.\d+)?))?$/);
+    if (!m) { m = s.match(/^\((-?\d+(?:\.\d+)?)\)$/); return m ? Number(m[1]) : NaN; }
     const v = Number(m[2]) / (m[3] ? Number(m[3]) : 1);
     return m[1] === "-" ? -v : v;
   }
-  function check(i) {
-    const box = stage.querySelector(`.task[data-i="${i}"]`), out = $("out" + i);
+  function advance() { if (cur < nSteps()) { cur++; render(); } else render(false); }
+  function check() {
     let empty = 0, wrong = 0;
-    box.querySelectorAll(".box").forEach(inp => {
-      inp.classList.remove("ok", "bad");
-      let ok;
-      if (inp.tagName === "SELECT") { if (inp.value === "") { empty++; return; } ok = inp.value === inp.dataset.ans; }
-      else { const v = parse(inp.value); if (v === null) { empty++; return; } ok = !isNaN(v) && Math.abs(v - +inp.dataset.ans) <= +(inp.dataset.tol || 1e-9); }
+    stage.querySelectorAll("input.box").forEach(inp => {
+      inp.classList.remove("ok", "bad"); const v = parse(inp.value); if (v === null) { empty++; return; }
+      const b = task.boxes[+inp.dataset.i], ok = !isNaN(v) && Math.abs(v - b.ans) <= b.tol;
       inp.classList.add(ok ? "ok" : "bad"); if (!ok) wrong++;
     });
-    if (!wrong && !empty) out.innerHTML = `<div class="fb ok">Super, alles richtig! ✓ ${tasks[i].done || ""}</div>`;
+    const out = $("out");
+    if (!wrong && !empty) { out.innerHTML = `<div class="fb ok">Richtig! ✓</div>`; solved[cur] = true; setTimeout(advance, 800); }
     else if (wrong) out.innerHTML = `<div class="fb no">Die orangen Kästchen stimmen noch nicht. Achte auf die Vorzeichen und schau dir einen Tipp an.</div>`;
     else out.innerHTML = `<div class="fb no">Bisher alles richtig. Fülle noch die leeren Kästchen aus.</div>`;
   }
-  function showTip(btn) {
-    const i = +btn.dataset.i, n = +btn.dataset.n, t = tasks[i].tips;
-    if (n >= t.length) return;
-    $("tips" + i).insertAdjacentHTML("beforeend", `<div class="hint">💡 <b>Tipp ${n + 1}:</b> ${t[n]}</div>`);
-    btn.dataset.n = n + 1;
-    if (n + 1 >= t.length) { btn.textContent = "Alle Tipps angezeigt"; btn.disabled = true; } else btn.textContent = `Tipp ${n + 2} anzeigen`;
+  function choose(btn) {
+    const s = task.steps[cur - 1], i = +btn.dataset.c;
+    if (i === s.choice.ans) { btn.classList.add("right"); stage.querySelectorAll(".choice").forEach(b => b.disabled = true); $("out").innerHTML = `<div class="fb ok">Richtig! ✓</div>`; solved[cur] = true; setTimeout(advance, 800); }
+    else { btn.classList.add("wrong"); $("out").innerHTML = `<div class="fb no">${s.choice.why || "Das stimmt noch nicht. Schau dir den Tipp an."}</div>`; }
   }
-  function showSol(btn) { const i = +btn.dataset.i; $("sol" + i).innerHTML = `<div class="sol"><h4>Lösungsweg</h4>${tasks[i].sol}</div>`; btn.disabled = true; }
+  function showTip(btn) {
+    const t = task.steps[cur - 1].tips, n = +btn.dataset.n; if (n >= t.length) return;
+    $("tips").insertAdjacentHTML("beforeend", `<div class="hint">💡 <b>Tipp ${n + 1}:</b> ${fill(t[n], false)}</div>`);
+    btn.dataset.n = n + 1; if (n + 1 >= t.length) { btn.textContent = "Alle Tipps angezeigt"; btn.disabled = true; } else btn.textContent = `Tipp ${n + 2} anzeigen`;
+  }
 
-  /* --- Abspielen --- */
+  /* ---------- Abspielen ---------- */
   function schedule() {
     clearTimeout(timer);
-    if (steps[cur].quiz) { stopPlay(); return; }
-    timer = setTimeout(() => { go(cur + 1); schedule(); }, steps[cur].dur || 10000);
+    const last = mode === "erkl" ? steps.length - 1 : nSteps();
+    if (cur >= last) { timer = setTimeout(stopPlay, 100); return; }
+    const d = mode === "erkl" ? (steps[cur].dur || 10000) : 6500;
+    timer = setTimeout(() => { go(cur + 1); schedule(); }, d);
   }
-  function startPlay() { if (steps[cur].quiz) cur = 0; playBtn.textContent = "⏸ Pause"; playBtn.setAttribute("aria-pressed", "true"); render(); schedule(); }
+  function startPlay() { const last = mode === "erkl" ? steps.length - 1 : nSteps(); if (cur >= last) { if (mode === "vor") newTask(); cur = 0; } playBtn.textContent = "⏸ Pause"; playBtn.setAttribute("aria-pressed", "true"); render(); schedule(); }
   function stopPlay() { clearTimeout(timer); timer = null; playBtn.textContent = "▶ Automatisch abspielen"; playBtn.setAttribute("aria-pressed", "false"); }
+
   playBtn.addEventListener("click", () => (timer ? stopPlay() : startPlay()));
   prev.addEventListener("click", () => { stopPlay(); cur > 0 && go(cur - 1); });
-  next.addEventListener("click", () => { stopPlay(); go(cur === steps.length - 1 ? 0 : cur + 1); });
-  prog.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) { stopPlay(); go(+b.dataset.go); } });
+  next.addEventListener("click", () => { stopPlay(); go(cur + 1); });
+  prog.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) { stopPlay(); go(+b.dataset.go); } });
+  $("modes").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "newTask") { stopPlay(); if (mode === "erkl") mode = "ueben"; newTask(); cur = mode === "ueben" ? 1 : 0; render(); } else setMode(b.dataset.mode); });
   stage.addEventListener("click", e => {
-    if (e.target.id === "again") { stage.className = ""; void stage.offsetWidth; stage.className = "anim"; }
-    if (e.target.id === "newTasks") { tasks = APP.makeTasks(); render(false); }
-    const c = e.target.closest(".check"); if (c) check(+c.dataset.i);
-    const t = e.target.closest(".tip"); if (t) showTip(t);
-    const so = e.target.closest(".solb"); if (so) showSol(so);
+    const id = e.target.id;
+    if (id === "again") { stage.className = ""; void stage.offsetWidth; stage.className = "anim"; }
+    if (id === "toVor") setMode("vor");
+    if (id === "toUeben") setMode("ueben", mode === "vor");
+    if (id === "again2") { newTask(); cur = mode === "ueben" ? 1 : 0; render(); }
+    if (id === "go") { solved[cur] = true; advance(); }
+    if (id === "check") check();
+    if (id === "show") { solved[cur] = true; render(false); setTimeout(advance, 1600); }
+    if (id === "tip") showTip(e.target);
+    const c = e.target.closest(".choice"); if (c && !c.disabled) choose(c);
   });
-  stage.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input, select")) check(+e.target.closest(".task").dataset.i); });
+  stage.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input.box")) check(); });
   document.addEventListener("keydown", e => {
-    if (e.target.matches("input, select")) return;
+    if (e.target.matches("input, select") || mode === "ueben") return;
     if (e.key === "ArrowRight") next.click();
     if (e.key === "ArrowLeft" && cur > 0) prev.click();
   });
-  try { const s = parseInt(localStorage.getItem(key), 10); if (s >= 0 && s < steps.length) cur = s; } catch (e) {}
+  try { const s0 = parseInt(localStorage.getItem(key), 10); if (s0 >= 0 && s0 < steps.length) cur = s0; } catch (e) {}
   render();
 }
-/* Eingabekästchen: ans = Zahl, tol = erlaubte Abweichung */
-const B = (ans, o = {}) => `<input class="box${o.w ? " w" : ""}" data-ans="${ans}" data-tol="${o.tol ?? 1e-9}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${o.aria || "Ergebnis"}">`;
-const SEL = (ans, opts) => `<select class="box" data-ans="${ans}" aria-label="Auswahl"><option value="">– wählen –</option>${opts.map(o => `<option>${o}</option>`).join("")}</select>`;
-const vecB = arr => vec(arr.map(x => B(x)));
 /* Vektoren mit ganzzahliger Länge: |(a,b,c)| = L */
 const NICE = [[1, 2, 2, 3], [2, 3, 6, 7], [1, 4, 8, 9], [4, 4, 7, 9], [2, 6, 9, 11], [6, 6, 7, 11], [3, 4, 12, 13], [0, 3, 4, 5], [0, 6, 8, 10], [2, 4, 4, 6], [3, 6, 6, 9], [0, 5, 12, 13], [2, 2, 1, 3], [1, 2, 2, 3], [4, 4, 2, 6], [6, 3, 2, 7]];
 const niceVec = (max = 12) => tryGen(() => { const t = pick(NICE); const v = shuffle(t.slice(0, 3)).map(x => x * pick([1, -1])); ensure(v.every(x => Math.abs(x) <= max)); return { v, L: t[3] }; });

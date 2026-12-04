@@ -70,27 +70,24 @@ const APP = {
     { eyebrow: "Zusammenfassung", title: "Das Wichtigste", dur: 12000, html: () =>
       rule("Vektor zwischen zwei Punkten", `<ul><li>${nAB} = B − A („Spitze minus Fuß“), Zeile für Zeile.</li><li>Negative Zahlen in Klammern: − (−2) = + 2.</li></ul>`, 0) +
       rule("Gegenrichtung", `<ul><li>${nBA} = A − B = −${nAB}</li></ul>`, .8) +
-      rule("Ortsvektor", `<ul><li>${nOA} hat dieselben Zahlen wie der Punkt A.</li></ul>`, 1.6) },
-    { eyebrow: "Probier es selbst", title: "Drei Aufgaben zum Üben", quiz: true }
+      rule("Ortsvektor", `<ul><li>${nOA} hat dieselben Zahlen wie der Punkt A.</li></ul>`, 1.6) }
   ],
-  makeTasks() {
-    const one = (nF, nS, F, S, extraTip) => {
-      const r = sub(S, F), nv = arw(nF + nS);
-      return {
-        q: `Gegeben sind ${pt(nF, F)} und ${pt(nS, S)}. Bestimme den Vektor ${nv}.`,
-        lines: [["Rechne Spitze minus Fuß, Zeile für Zeile.", `${nv} = ${vecB(r)}`]],
-        tips: [`Bei ${nv} ist ${nF} der Fuß und ${nS} die Spitze. Rechne ${nS} − ${nF}.`,
-          `${nv} = ${vec(S.map((b, i) => `${num(b)} − ${par(F[i])}`))}`,
-          extraTip || `Rechne jede Zeile einzeln aus. Erste Zeile: ${num(S[0])} − ${par(F[0])} = ${num(r[0])}.`],
-        sol: M(`${nv} = ${nS} − ${nF} = ${vec(S.map((b, i) => `${num(b)} − ${par(F[i])}`))} = ${vec(r)}`),
-        done: `${nv} = (${r.map(num).join(" | ")})`
-      };
+  exercises: (() => {
+    const ex = (nF, nS, F, S) => {
+      const r = sub(S, F), nv = arw(nF + nS), negI = F.findIndex(x => x < 0);
+      return { title: `Vektor ${nF}${nS} bestimmen`, q: `Gegeben sind ${pt(nF, F)} und ${pt(nS, S)}. Bestimme den Vektor ${nv}.`,
+        steps: [
+          { t: "Fuß und Spitze erkennen", say: `Der Pfeil ${nv} startet in ${nF} und endet in ${nS}.`,
+            m: M(`Fuß: ${nF} &nbsp; Spitze: ${nS} &nbsp; ⇒ &nbsp; ${nv} = ${nS} − ${nF}`) },
+          { t: "Spitze minus Fuß, Zeile für Zeile", say: "Setze negative Zahlen in Klammern. Minus minus gibt plus.",
+            m: M(`${nv} = ${vec(S.map((b, i) => `${num(b)} − ${par(F[i])}`))} = ${vecB(r)}`),
+            tips: [`Obere Zeile: ${num(S[0])} − ${par(F[0])}.`, negI >= 0 ? `Achtung: ${num(S[negI])} − ${par(F[negI])} = ${num(S[negI])} + ${-F[negI]}.` : "Rechne jede Zeile einzeln: obere, mittlere, untere Zahl."] }],
+        done: M(`${nv} = ${vec(r)}`) };
     };
-    const t1 = tryGen(() => { const F = [rnd(0, 5), rnd(0, 5), rnd(0, 5)], S = [rnd(0, 6), rnd(0, 6), rnd(0, 6)]; const r = sub(S, F); ensure(r.filter(x => x).length === 3 && r.some(x => x < 0)); return one("A", "B", F, S); });
-    const t2 = tryGen(() => { const F = [rnd(-5, 5), rnd(-5, 5), rnd(-5, 5)], S = [rnd(-5, 5), rnd(-5, 5), rnd(-5, 5)]; const r = sub(S, F); ensure(r.every(x => x) && F.filter(x => x < 0).length >= 2); const i = F.findIndex(x => x < 0);
-      return one("C", "D", F, S, `Minus minus gibt plus: ${num(S[i])} − ${par(F[i])} = ${num(S[i])} + ${-F[i]} = ${num(r[i])}.`); });
-    const t3 = tryGen(() => { const P = [rnd(-4, 5), rnd(-4, 5), rnd(-4, 5)], Q = [rnd(-4, 5), rnd(-4, 5), rnd(-4, 5)]; ensure(sub(P, Q).every(x => x) && Q.some(x => x < 0));
-      const t = one("Q", "P", Q, P); t.q = `Gegeben sind ${pt("P", P)} und ${pt("Q", Q)}. Bestimme den Vektor ${arw("QP")}. Achtung: Er zeigt von Q nach P.`; return t; });
-    return [t1, t2, t3];
-  }
+    return [
+      () => { const F = [rnd(0, 5), rnd(0, 5), rnd(0, 5)], S = [rnd(0, 6), rnd(0, 6), rnd(0, 6)]; const r = sub(S, F); ensure(r.every(x => x) && r.some(x => x < 0)); return ex("A", "B", F, S); },
+      () => { const F = [rnd(-5, 5), rnd(-5, 5), rnd(-5, 5)], S = [rnd(-5, 5), rnd(-5, 5), rnd(-5, 5)]; ensure(sub(S, F).every(x => x) && F.filter(x => x < 0).length >= 2); return ex("C", "D", F, S); },
+      () => { const P = [rnd(-4, 5), rnd(-4, 5), rnd(-4, 5)], Q = [rnd(-4, 5), rnd(-4, 5), rnd(-4, 5)]; ensure(sub(P, Q).every(x => x) && Q.some(x => x < 0)); return ex("Q", "P", Q, P); }
+    ];
+  })()
 };
