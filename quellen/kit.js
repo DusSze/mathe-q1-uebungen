@@ -167,6 +167,9 @@ class Fig {
     return this.add(`<path${o.d != null ? ` class="ani"${A(o.d)}` : ""} d="M${p1.join(",")} L${p2.join(",")} L${p3.join(",")}" fill="none" stroke="${o.col || COL.ink}" stroke-width="1.8"/><circle${o.d != null ? ` class="ani"${A(o.d)}` : ""} cx="${(V0[0] + p2[0]) / 2}" cy="${(V0[1] + p2[1]) / 2}" r="1.8" fill="${o.col || COL.ink}"/>`);
   }
   raw(h) { return this.add(h); }
+  /* gefüllte Fläche (z. B. Ebenenstück) */
+  poly(pts, o = {}) { const P = pts.map(p => this.P(p)); P.forEach(p => this.fit(...p));
+    return this.add(`<polygon${o.d != null ? ` class="ani"${A(o.d)}` : ""} points="${P.map(p => p.join(",")).join(" ")}" fill="${o.fill || "rgba(10,91,214,.12)"}" stroke="${o.col || "rgba(10,91,214,.5)"}" stroke-width="1.5"/>`); }
   svg(cls = "") {
     const b = this.box, m = 10;
     return `<svg class="fig ${cls}" viewBox="${b[0] - m} ${b[1] - m} ${b[2] - b[0] + 2 * m} ${b[3] - b[1] + 2 * m}" role="img" aria-label="Zeichnung">${this.parts.join("")}</svg>`;
@@ -192,6 +195,8 @@ function startApp(APP) {
   const $ = id => document.getElementById(id);
   const stage = $("stage"), prog = $("progress"), prev = $("prev"), next = $("next"), playBtn = $("play");
   const steps = APP.steps, key = "q1anim-" + APP.key;
+  const LINK = APP.target; /* nur Erklärung: Übungen liegen auf der Seite APP.target */
+  if (LINK) APP.exercises = [() => ({ title: "", q: "", steps: [], done: "" })];
   let mode = "erkl", cur = 0, timer = null, task = null, solved = [], gi = Math.floor(Math.random() * APP.exercises.length);
   const newTask = () => { gi = (gi + 1) % APP.exercises.length; task = makeEx(APP.exercises[gi]); solved = []; cur = 0; };
   window.__task = () => task;
@@ -234,7 +239,8 @@ function startApp(APP) {
   function renderErkl(animate) {
     const s = steps[cur];
     stage.innerHTML = `<p class="eyebrow">${s.eyebrow}</p><h2>${s.title}</h2>${s.html()}<button class="replay" type="button" id="again">Animation nochmal abspielen</button>` +
-      (cur === steps.length - 1 ? `<div class="actions"><button class="btn primary" id="toVor" type="button">👀 Beispiel vormachen lassen</button><button class="btn ghost" id="toUeben" type="button">✏️ Selbst rechnen</button></div>` : "");
+      (cur === steps.length - 1 ? (LINK ? `<div class="actions"><a class="btn primary" href="${LINK}#vor" style="text-decoration:none">👀 Beispiel vormachen lassen</a><a class="btn ghost" href="${LINK}#ueben" style="text-decoration:none">✏️ Selbst rechnen</a></div>`
+        : `<div class="actions"><button class="btn primary" id="toVor" type="button">👀 Beispiel vormachen lassen</button><button class="btn ghost" id="toUeben" type="button">✏️ Selbst rechnen</button></div>`) : "");
     prog.innerHTML = steps.map((_, i) => `<button type="button" data-go="${i}" ${i === cur ? 'aria-current="step"' : ""} class="${i < cur ? "done" : ""}" aria-label="Schritt ${i + 1}">${i + 1}</button>`).join("");
     try { localStorage.setItem(key, cur); } catch (e) {}
   }
@@ -302,7 +308,7 @@ function startApp(APP) {
   prev.addEventListener("click", () => { stopPlay(); cur > 0 && go(cur - 1); });
   next.addEventListener("click", () => { stopPlay(); go(cur + 1); });
   prog.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) { stopPlay(); go(+b.dataset.go); } });
-  $("modes").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (!LINK) $("modes").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
     if (b.id === "newTask") { stopPlay(); if (mode === "erkl") mode = "ueben"; newTask(); cur = mode === "ueben" ? 1 : 0; render(); } else setMode(b.dataset.mode); });
   stage.addEventListener("click", e => {
     const id = e.target.id;
