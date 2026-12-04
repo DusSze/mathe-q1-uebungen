@@ -4,12 +4,17 @@ const L3 = ["I", "II", "III"];
 const gEq = (p, u) => `g: ${xv} = ${vec(p)} + ${vr} · ${vec(u)}`;
 const hEq = (q, v) => `h: ${xv} = ${vec(q)} + ${vs} · ${vec(v)}`;
 const LAGE = ["identisch", "echt parallel", "schneiden sich", "windschief"];
-/* Schritt 1: v = k·u, jede Zeile nach k auflösen */
+/* Schritt 1: v = k·u – k aus Zeile I berechnen, in II und III einsetzen */
 function kcheck(u, v) {
-  const ks = v.map((x, i) => rat(x, u[i])), same = ks.every(k => k[0] * ks[0][1] === ks[0][0] * k[1]);
-  return { ks, same,
-    b1: (d, od) => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: term(u[i], vk, true), rhs: num(v[i]), op: od !== false && u[i] !== 1 ? ": " + par(u[i]) : "", opd: od, d }))),
-    b2: (d, bx) => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: vk, rhs: bx && u[i] !== 1 ? B(ks[i][0] / ks[i][1], { shown: fr(ks[i]) }) : fr(ks[i]), cls: "fin", d }))) };
+  const k0 = rat(v[0], u[0]), kT = k0[1] === 1 ? par(k0[0]) : `(${fr(k0)})`;
+  const res = [1, 2].map(i => rat(u[i] * k0[0], k0[1])), ok = res.map((r, j) => r[0] === v[j + 1] * r[1]), same = ok[0] && ok[1];
+  return { k0, same, ok,
+    b1: (d, od) => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: num(v[i]), rhs: term(u[i], vk, true), op: i === 0 && od !== false && u[0] !== 1 ? ": " + par(u[0]) : "", opd: od, d }))),
+    bK: (d, bx) => lgs([{ l: "I", lhs: vk, rhs: bx && u[0] !== 1 ? B(k0[0] / k0[1], { shown: fr(k0) }) : fr(k0), cls: "fin", d }], { head: "Aus I:", d }),
+    bIns: (d, d2, bx) => lgs([1, 2].flatMap((i, j) => [
+      { l: L3[i], lhs: num(v[i]), rhs: `${par(u[i])} · ${kT}`, d },
+      { l: "⇔", lhs: num(v[i]), rhs: bx ? B(res[j][0] / res[j][1], { shown: fr(res[j]) }) : fr(res[j]), eq: bx ? "=?" : ok[j] ? "=" : "≠", cls: bx ? "" : ok[j] ? "fin" : "chg", d: d2 }]),
+      { head: `Setze ${vk} = ${fr(k0)} in II und III ein:`, d }) };
 }
 /* Punktprobe Q in g mit Parameter r */
 function ppr(p, u, R) {
@@ -61,7 +66,7 @@ const mini = k => {
 const cases4 = d => `<div class="cards4">${[["identisch", "g und h sind dieselbe Gerade."], ["echt parallel", "Gleiche Richtung, kein gemeinsamer Punkt."], ["schneiden sich", "Genau ein gemeinsamer Punkt S."], ["windschief", "Verschiedene Richtung, kein gemeinsamer Punkt. Nur im Raum möglich."]]
   .map(([t, s], i) => `<div class="${d != null ? "ani" : ""}"${A(d != null ? d + i * .7 : null)}>${mini(i)}<b>${t}</b><small>${s}</small></div>`).join("")}</div>`;
 const tree = d => `<div class="tree">
-  <div class="q${AC(d)}"${A(d)}>Schritt 1: Sind die Richtungsvektoren ${nu} und ${nv} Vielfache voneinander? <small>Prüfe ${nv} = ${vk} · ${nu}</small></div>
+  <div class="q${AC(d)}"${A(d)}>Schritt 1: Sind die Richtungsvektoren ${nu} und ${nv} Vielfache voneinander? <small>Prüfe ${nv} = ${vk} · ${nu}: ${vk} aus Zeile I berechnen, in II und III einsetzen</small></div>
   <div class="br"><div class="col${AC(d == null ? null : d + 1)}"${A(d == null ? null : d + 1)}><span class="yn">Ja</span><div>Schritt 2: Liegt der Stützpunkt Q von h auf g? <small>Punktprobe</small></div><div class="end"><span>ja: identisch</span><span>nein: echt parallel</span></div></div>
   <div class="col${AC(d == null ? null : d + 2)}"${A(d == null ? null : d + 2)}><span class="yn">Nein</span><div>Schritt 2: g und h gleichsetzen und das LGS lösen. <small>r und s mit I und II, Kontrolle mit III</small></div><div class="end"><span>wahr: schneiden sich</span><span>falsch: windschief</span></div></div></div></div>`;
 /* Beispiele */
@@ -78,8 +83,8 @@ const APP = {
       say("Welche Lage vorliegt, findest du in zwei Schritten heraus.", 0) + tree(.6) },
     { eyebrow: "Beispiel 1 · Schritt 1", title: "Sind die Richtungsvektoren Vielfache?", dur: 15000, html: () => {
       const K = kcheck(E1.u, E1.v);
-      return ex(E1) + say(`Prüfe, ob es eine Zahl ${vk} gibt mit ${nv} = ${vk} · ${nu}. Löse jede Zeile nach ${vk} auf.`, .5) +
-        sheet(K.b1(1.4, 2.4), K.b2(3.2)) + verdict("info", `Alle Zeilen ergeben ${vk} = −2. Die Richtungsvektoren sind Vielfache. g und h sind <b>identisch oder echt parallel</b>.`, 4.4); } },
+      return ex(E1) + say(`Prüfe, ob es eine Zahl ${vk} gibt mit ${nv} = ${vk} · ${nu}. Berechne ${vk} aus Zeile I und setze es in II und III ein.`, .5) +
+        sheet(K.b1(1.4, 2.2), K.bK(2.8), K.bIns(3.8, 4.6)) + verdict("info", `${vk} = −2 passt in allen Zeilen. Die Richtungsvektoren sind Vielfache. g und h sind <b>identisch oder echt parallel</b>.`, 5.6); } },
     { eyebrow: "Beispiel 1 · Schritt 2", title: "Punktprobe: Liegt Q auf g?", dur: 15000, html: () => {
       const P = ppr(E1.p, E1.u, E1.q);
       return say(`Der Stützpunkt von h ist ${pt("Q", E1.q)}. Setze g mit Q gleich.`, 0) +
@@ -87,8 +92,8 @@ const APP = {
         verdict("no", `Die Werte für ${vr} sind verschieden. Q liegt nicht auf g. Also sind g und h <b>echt parallel</b>.`, 5.2); } },
     { eyebrow: "Beispiel 2 · Schritt 1", title: "Sind die Richtungsvektoren Vielfache?", dur: 13000, html: () => {
       const K = kcheck(E2.u, E2.v);
-      return ex(E2) + sheet(K.b1(.8, 1.8), K.b2(2.6)) +
-        verdict("info", `Die Werte für ${vk} sind verschieden. Keine Vielfachen. g und h <b>schneiden sich oder sind windschief</b>.`, 3.8); } },
+      return ex(E2) + sheet(K.b1(.8, 1.6), K.bK(2.2), K.bIns(3.2, 4)) +
+        verdict("info", `${vk} = ${fr(K.k0)} aus Zeile I passt nicht in Zeile II (falsche Aussage). Keine Vielfachen. g und h <b>schneiden sich oder sind windschief</b>.`, 5); } },
     { eyebrow: "Beispiel 2 · Schritt 2", title: "Gleichsetzen und ordnen", dur: 15000, html: () => {
       const S = solveRS(E2.p, E2.u, E2.q, E2.v);
       return say("Gibt es einen gemeinsamen Punkt? Setze die beiden Geradengleichungen gleich.", 0) +
@@ -119,7 +124,7 @@ const APP = {
         sheet(S.bB(1.5, false)) + say(`I und II sind wie in Beispiel 2. Also ist wieder ${vr} = ${num(S.r0)} und ${vs} = ${num(S.s0)}.`, 2.5) +
         sheet(S.bIII(3.4, 4.2)) + verdict("no", `Falsche Aussage (Widerspruch). Es gibt keinen gemeinsamen Punkt. g und h sind <b>windschief</b>.`, 5.2); } },
     { eyebrow: "Zusammenfassung", title: "Der Fahrplan auf einen Blick", dur: 12000, html: () => tree(null) +
-      rule("Tipps", `<ul><li>Bei der Kontrolle mit III: wahre Aussage ⇒ Schnittpunkt berechnen.</li><li>Gibt es in Schritt 1 verschiedene Werte für ${vk}, sind die Richtungsvektoren keine Vielfachen.</li></ul>`, .4) }
+      rule("Tipps", `<ul><li>Bei der Kontrolle mit III: wahre Aussage ⇒ Schnittpunkt berechnen.</li><li>Passt ${vk} aus Zeile I nicht in II oder III, sind die Richtungsvektoren keine Vielfachen.</li></ul>`, .4) }
   ],
   exercises: (() => {
     let order = shuffle([0, 1, 2, 3]), oi = 0;
@@ -133,9 +138,11 @@ const APP = {
       ensure([...p, ...q, ...v].every(x => Math.abs(x) <= 10) && u.some(x => x !== 1));
       const K = kcheck(u, v); ensure(kind < 2 ? K.same : !K.same);
       const steps = [
-        { t: "Schritt 1: Sind die Richtungsvektoren Vielfache?", say: `Prüfe ${nv} = ${vk} · ${nu}. Löse jede Zeile nach ${vk} auf (Brüche als 1/2).`, m: sheet(K.b1(null), K.b2(null, true)),
-          tips: [`Teile jede Zahl von ${nv} durch die Zahl von ${nu} in derselben Zeile.`, K.ks.map((k, i) => `${L3[i]}: ${num(v[i])} : ${par(u[i])}`).join(", &nbsp; ")] },
-        { t: "Entscheiden", say: `Kommt in allen Zeilen dasselbe ${vk} heraus?`, choice: { opts: [`Ja, immer dasselbe ${vk} ⇒ Vielfache (identisch oder echt parallel)`, `Nein, verschiedene Werte ⇒ keine Vielfachen (schneiden oder windschief)`], ans: kind < 2 ? 0 : 1 } }];
+        { t: `Schritt 1a: ${vk} aus Zeile I`, say: `Prüfe ${nv} = ${vk} · ${nu}. Löse Zeile I nach ${vk} auf (Brüche als 1/2).`, m: sheet(K.b1(null), K.bK(null, true)),
+          tips: [`${num(v[0])} : ${par(u[0])}`] },
+        { t: `Schritt 1b: ${vk} in II und III einsetzen`, say: "Rechne die rechte Seite aus. Kommt dieselbe Zahl wie links heraus?", m: sheet(K.bIns(null, null, true)),
+          tips: [`Rechne ${par(u[1])} · ${fr(K.k0)} und ${par(u[2])} · ${fr(K.k0)}.`] },
+        { t: "Entscheiden", say: `Passt ${vk} in allen Zeilen?`, choice: { opts: [`Ja, ${vk} passt überall ⇒ Vielfache (identisch oder echt parallel)`, `Nein, ${vk} passt nicht überall ⇒ keine Vielfachen (schneiden oder windschief)`], ans: kind < 2 ? 0 : 1 } }];
       let doneTxt;
       if (kind < 2) {
         const P = ppr(p, u, q);

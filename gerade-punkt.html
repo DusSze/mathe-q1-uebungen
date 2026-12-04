@@ -36,6 +36,8 @@ header.bar { background: var(--brand); color: var(--brand-ink); border-radius: 1
 .road button { font: 500 15px var(--font-body); border: 2px solid var(--line); border-radius: 999px; padding: 5px 13px; color: var(--muted); background: var(--card); cursor: pointer; }
 .road button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); font-weight: 700; background: var(--tip-bg); }
 .road .new { border-color: var(--fill); background: var(--fill-soft); color: var(--ink); font-weight: 700; }
+.road a.erkl { font: 500 15px var(--font-body); border: 2px solid var(--line); border-radius: 999px; padding: 5px 13px; color: var(--muted); background: var(--card); text-decoration: none; }
+.road a.erkl:hover { border-color: var(--brand); color: var(--brand); }
 .progress { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .progress span { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); color: var(--muted); font: 700 13px var(--font-body); display: grid; place-items: center; }
 .progress span.cur { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
@@ -145,6 +147,7 @@ footer { text-align: center; font-size: 13px; color: var(--muted); }
   <main class="card" id="card" aria-live="polite">
     <div class="road" id="methods"></div>
     <div class="road" id="modes">
+      <a class="erkl" href="gerade-punkt-erklaerung.html">📖 Erklärung</a>
       <button type="button" data-mode="ueben">✏️ Selbst rechnen</button>
       <button type="button" data-mode="vor">👀 Vormachen</button>
       <button type="button" class="new" id="newTask">🎲 Neue Aufgabe</button>
@@ -220,7 +223,7 @@ function makeWith(gen) {
     T.item({ t: "line", step: st, html: `${name} = ${vec(P2.map((b, i) => num(b) + " − " + par(P1[i])))} = ${vB(T, D)}` });
   }
 
-  /* Kollinearität prüfen: X = p·Y  (Y hat keine Null) */
+  /* Kollinearität prüfen: X = p·Y  (Y hat keine Null). Schülervariante: k aus Zeile I, in II und III einsetzen */
   function collin(T, X, Y, P, txt) {
     let st = T.step({ title: txt.t1, say: txt.say1, tips: [] });
     T.item({ t: "line", step: st, html: `Prüfe: ${X.name} = ${P} · ${Y.name}` });
@@ -232,18 +235,26 @@ function makeWith(gen) {
     const rows1 = X.vals.map((x, i) => ({ l: ROM[i], lhs: T.B(x), rhs: T.B(Y.vals[i], term(Y.vals[i], P, true), "□" + P) }));
     T.item({ t: "lgs", step: st, rows: rows1 });
 
-    const ks = X.vals.map((x, i) => rat(x, Y.vals[i]));
-    st = T.step({ title: `Jede Zeile nach ${P} auflösen`, say: `Teile in jeder Zeile durch die Zahl vor ${P}. Schreibe das neue LGS ganz auf.`,
-      tips: [`Steht nur ${P} da, musst du nichts rechnen. Minus durch Minus gibt Plus.`, "Brüche tippst du mit Schrägstrich ein, z. B. 1/4 oder −2/3.",
-        ks.map((k, i) => `${ROM[i]}: ${num(X.vals[i])} : ${par(Y.vals[i])} = ${fmtAns(k)}`).join(",  ")] });
-    rows1.forEach((r, i) => { if (Y.vals[i] !== 1) { r.op = ": " + par(Y.vals[i]); r.opStep = st; } });
-    T.item({ t: "lgs", step: st, rows: ks.map((k, i) => ({ l: ROM[i], lhs: P, rhs: T.B(k), cls: Y.vals[i] !== 1 ? "chg" : "" })) });
+    const k0 = rat(X.vals[0], Y.vals[0]);
+    st = T.step({ title: `${P} aus Zeile I berechnen`, say: `Löse Zeile I nach ${P} auf. Teile durch die Zahl vor ${P}.`,
+      tips: ["Minus durch Minus gibt Plus. Brüche tippst du mit Schrägstrich ein, z. B. 1/4 oder −2/3.", `${num(X.vals[0])} : ${par(Y.vals[0])} = ${fmtAns(k0)}`] });
+    if (Y.vals[0] !== 1) { rows1[0].op = ": " + par(Y.vals[0]); rows1[0].opStep = st; }
+    T.item({ t: "lgs", step: st, head: "Aus I:", rows: [{ l: "I", lhs: P, rhs: T.B(k0), cls: "fin" }] });
 
-    const all = sameRat(ks[0], ks[1]) && sameRat(ks[1], ks[2]);
-    st = T.step({ title: txt.tc, say: `Vergleiche die drei Werte für ${P}. Gibt es eine Zahl, die in allen drei Zeilen passt?`,
-      tips: [`Nur wenn in allen drei Zeilen dasselbe ${P} herauskommt, gilt die Vektorgleichung.`],
-      choice: { opts: txt.opts, ans: all ? 0 : 1, why: all ? "Schau noch mal genau hin: In allen drei Zeilen kommt dieselbe Zahl heraus." : "Schau noch mal genau hin: Die Werte sind nicht alle gleich. Keine Zahl passt in alle drei Zeilen." } });
-    T.item({ t: "note", step: st, hideLive: true, cls: all ? "no" : "ok", html: all ? txt.yes(ks[0]) : txt.no });
+    const kTxt = k0[1] === 1 ? par(k0[0]) : "(" + fmtAns(k0) + ")";
+    const res = [1, 2].map(i => rat(Y.vals[i] * k0[0], k0[1]));
+    const ok = [1, 2].map((i, j) => sameRat(res[j], [X.vals[i], 1]));
+    st = T.step({ title: `${P} in II und III einsetzen`, say: `Setze ${P} = ${fmtAns(k0)} in II und III ein. Rechne die rechte Seite aus. Kommt links und rechts dasselbe heraus?`,
+      tips: [`Rechne ${par(Y.vals[1])} · ${kTxt} und ${par(Y.vals[2])} · ${kTxt}.`, `II: ${par(Y.vals[1])} · ${kTxt} = ${fmtAns(res[0])},  III: ${par(Y.vals[2])} · ${kTxt} = ${fmtAns(res[1])}`] });
+    T.item({ t: "lgs", step: st, head: `Setze ${P} = ${fmtAns(k0)} in II und III ein:`, rows: [1, 2].flatMap((i, j) => [
+      { l: ROM[i], lhs: num(X.vals[i]), rhs: `${par(Y.vals[i])} · ${kTxt}` },
+      { l: "⇔", lhs: num(X.vals[i]), rhs: T.B(res[j]), eq: ok[j] ? "=" : "≠", cls: ok[j] ? "fin" : "chg" }]) });
+
+    const all = ok[0] && ok[1];
+    st = T.step({ title: txt.tc, say: `Passt ${P} = ${fmtAns(k0)} auch in II und III? Nur dann gilt die Vektorgleichung.`,
+      tips: [`Steht in II und III links und rechts dieselbe Zahl (wahre Aussage), passt ${P} überall.`],
+      choice: { opts: txt.opts, ans: all ? 0 : 1, why: all ? "Schau noch mal genau hin: In II und III kommt links und rechts dieselbe Zahl heraus." : "Schau noch mal genau hin: In mindestens einer Zeile kommt nicht dieselbe Zahl heraus (falsche Aussage)." } });
+    T.item({ t: "note", step: st, hideLive: true, cls: all ? "no" : "ok", html: all ? txt.yes(k0) : txt.no });
     return all;
   }
 
@@ -280,9 +291,9 @@ function makeWith(gen) {
       t1: "Kollinear? Vektorgleichung aufstellen",
       say1: `Eine Ebene gibt es nur, wenn ${nAB} und ${nAC} <b>nicht kollinear</b> sind, also nicht in dieselbe Richtung zeigen. Prüfe, ob es eine Zahl ${k} gibt mit ${nAB} = ${k} · ${nAC}.`,
       tc: "Kollinear oder nicht?",
-      opts: ["Alle k gleich ⇒ kollinear ⇒ keine Ebene", "Nicht alle k gleich ⇒ nicht kollinear ⇒ Ebene"],
-      yes: kk => `In allen Zeilen ist ${k} = ${fr(kk)}, also ${nAB} = ${fr(kk)} · ${nAC}. Die Vektoren sind <b>kollinear</b>: A, B und C liegen auf einer Geraden und legen <b>keine</b> Ebene fest.`,
-      no: `Die Werte für ${k} sind nicht alle gleich ⇒ Widerspruch. ${nAB} und ${nAC} sind <b>nicht kollinear</b>. A, B und C legen eine Ebene fest.` });
+      opts: ["k passt auch in II und III ⇒ kollinear ⇒ keine Ebene", "k passt nicht überall ⇒ nicht kollinear ⇒ Ebene"],
+      yes: kk => `${k} = ${fr(kk)} passt in allen Zeilen, also ${nAB} = ${fr(kk)} · ${nAC}. Die Vektoren sind <b>kollinear</b>: A, B und C liegen auf einer Geraden und legen <b>keine</b> Ebene fest.`,
+      no: `${k} aus Zeile I passt nicht in alle Zeilen ⇒ Widerspruch. ${nAB} und ${nAC} sind <b>nicht kollinear</b>. A, B und C legen eine Ebene fest.` });
     if (!all) planeStep(T, A, AB, AC, nAB, nAC);
     else T.done = `<div class="L">Keine Ebene möglich</div><div>A, B und C liegen auf einer Geraden. Durch eine Gerade gehen unendlich viele Ebenen, also ist keine eindeutig festgelegt.</div>`;
     T.info = { deg, A, B, C, AB, AC };
@@ -353,9 +364,9 @@ function makeWith(gen) {
       t1: "Liegt R auf g?",
       say1: `Liegt R auf der Geraden g, dann gibt es keine eindeutige Ebene. Das ist genau dann so, wenn ${nv} ein Vielfaches von ${nu} ist. Prüfe deshalb: ${nv} = ${k} · ${nu}.`,
       tc: "Liegt R auf g?",
-      opts: ["k ist in allen Zeilen gleich ⇒ R liegt auf g ⇒ keine Ebene", "k ist nicht in allen Zeilen gleich ⇒ Widerspruch ⇒ R liegt nicht auf g"],
-      yes: kk => `In allen Zeilen ist ${k} = ${fr(kk)}. Also ist ${nv} = ${fr(kk)} · ${nu}, <b>R liegt auf g</b>. Gerade und Punkt legen <b>keine</b> Ebene eindeutig fest.`,
-      no: `${k} ist nicht in allen Zeilen gleich ⇒ Widerspruch. ${nv} ist kein Vielfaches von ${nu}, <b>R liegt nicht auf g</b>. Gerade und Punkt legen eine Ebene fest.` });
+      opts: ["k passt auch in II und III ⇒ R liegt auf g ⇒ keine Ebene", "k passt nicht überall ⇒ Widerspruch ⇒ R liegt nicht auf g"],
+      yes: kk => `${k} = ${fr(kk)} passt in allen Zeilen. Also ist ${nv} = ${fr(kk)} · ${nu}, <b>R liegt auf g</b>. Gerade und Punkt legen <b>keine</b> Ebene eindeutig fest.`,
+      no: `${k} aus Zeile I passt nicht in alle Zeilen ⇒ Widerspruch. ${nv} ist kein Vielfaches von ${nu}, <b>R liegt nicht auf g</b>. Gerade und Punkt legen eine Ebene fest.` });
     if (!all) planeStep(T, p, u, v, nu, nv, { nS: np,
       say: `Setze alles zusammen: Stützvektor ${np}, 1. Spannvektor ${nu}, 2. Spannvektor ${nv}.`,
       tips: [`E: ${xv} = ${np} + ${vr} · ${nu} + ${vs} · ${nv}`, `Die Zahlen stehen schon oben: ${np} und ${nu} aus der Geradengleichung, ${nv} hast du berechnet.`],
@@ -375,7 +386,7 @@ function makeWith(gen) {
 </script>
 
 <script>
-const DATA = {"key": "ebene-gp", "methods": {"gerade": {"name": "Ebene aus Gerade und Punkt", "howto": ["Von g übernehmen: Stützvektor p→ und Richtungsvektor u→ (1. Spannvektor).", "2. Spannvektor: v→ = QR→ = R − Q (Q ist der Stützpunkt von g).", "Liegt R auf g? Prüfe v→ = k · u→ als LGS (I, II, III).", "k in allen Zeilen gleich ⇒ R liegt auf g ⇒ keine Ebene.", "Sonst: E: x→ = p→ + r · u→ + s · v→."]}}};
+const DATA = {"key": "ebene-gp", "methods": {"gerade": {"name": "Ebene aus Gerade und Punkt", "howto": ["Von g übernehmen: Stützvektor p→ und Richtungsvektor u→ (1. Spannvektor).", "2. Spannvektor: v→ = QR→ = R − Q (Q ist der Stützpunkt von g).", "Liegt R auf g? Prüfe v→ = k · u→ als LGS (I, II, III).", "k aus Zeile I berechnen und in II und III einsetzen. Passt k überall ⇒ R liegt auf g ⇒ keine Ebene.", "Sonst: E: x→ = p→ + r · u→ + s · v→."]}}};
 const $ = id => document.getElementById(id);
 const stage = $("stage"), prog = $("progress"), prevB = $("prev"), nextB = $("next"), playB = $("play");
 const { fmtAns } = ENGINE;
@@ -534,6 +545,9 @@ document.addEventListener("keydown", e => {
 });
 drawChips();
 newTask();
+function fromHash() { if (location.hash === "#vor") setMode("vor"); else if (location.hash === "#ueben" || location.hash === "#neu") setMode("ueben"); }
+fromHash();
+window.addEventListener("hashchange", fromHash);
 </script>
 </body>
 </html>

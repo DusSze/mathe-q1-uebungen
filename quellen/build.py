@@ -12,12 +12,23 @@ SEITEN = [
     ("punktprobe-gerade.html", "s5_punktprobe.js", "Punktprobe bei Geraden", "Liegt der Punkt auf der Geraden?", "R∈g ?"),
     ("lagebeziehung-geraden.html", "s6_lage.js", "Lagebeziehung von Geraden", "identisch, parallel, schneidend oder windschief", "g | h"),
 ]
+# Erklärungen zu den älteren Übungen (die Übung selbst bleibt die bestehende Seite)
+ERKL = [
+    ("lgs2-erklaerung.html", "e_lgs2.js", "LGS mit 2 Variablen", "Einsetzungs-, Gleichsetzungs- und Additionsverfahren", "x | y", "lgs2.html"),
+    ("lgs3-erklaerung.html", "e_lgs3.js", "LGS mit 3 Variablen", "Gauß-Algorithmus bis zur Stufenform", "I II III", "lgs3.html"),
+    ("ebene-erklaerung.html", "e_ebene.js", "Ebene aufstellen", "Ebene aus drei Punkten", "E:", "ebene.html"),
+    ("gerade-punkt-erklaerung.html", "e_gp.js", "Ebene aus Gerade und Punkt", "Ebenen in Parameterform", "g + R", "gerade-punkt.html"),
+    ("punktprobe-erklaerung.html", "e_pp.js", "Punktprobe", "Liegt der Punkt in der Ebene?", "P∈E ?", "punktprobe.html"),
+]
 css = (Q / "kit.css").read_text()
 kit = (Q / "kit.js").read_text()
-for datei, quelle, titel, unter, logo in SEITEN:
+for datei, quelle, titel, unter, logo, *ziel in SEITEN + ERKL:
+    ziel = ziel[0] if ziel else None
     if not (Q / quelle).exists():
         continue
     js = (Q / quelle).read_text()
+    modes = (f'<div class="road" id="modes"><a href="#" aria-pressed="true" data-mode="erkl">📖 Erklärung</a><a href="{ziel}#ueben">✏️ Selbst rechnen</a><a href="{ziel}#vor">👀 Vormachen</a><a class="new" href="{ziel}#neu">🎲 Neue Aufgabe</a></div>' if ziel else
+      '<div class="road" id="modes"><button type="button" data-mode="erkl">📖 Erklärung</button><button type="button" data-mode="ueben">✏️ Selbst rechnen</button><button type="button" data-mode="vor">👀 Vormachen</button><button type="button" class="new" id="newTask">🎲 Neue Aufgabe</button></div>')
     html = f"""<!doctype html>
 <html lang="de">
 <head>
@@ -40,12 +51,7 @@ for datei, quelle, titel, unter, logo in SEITEN:
     </div>
   </header>
   <main class="card" id="card" aria-live="polite">
-    <div class="road" id="modes">
-      <button type="button" data-mode="erkl">📖 Erklärung</button>
-      <button type="button" data-mode="ueben">✏️ Selbst rechnen</button>
-      <button type="button" data-mode="vor">👀 Vormachen</button>
-      <button type="button" class="new" id="newTask">🎲 Neue Aufgabe</button>
-    </div>
+    {modes}
     <nav class="progress" id="progress" aria-label="Schritte"></nav>
     <div id="stage"></div>
     <div class="controls" id="controls">
@@ -59,6 +65,7 @@ for datei, quelle, titel, unter, logo in SEITEN:
 <script>
 {kit}
 {js}
+{"APP.target = " + json.dumps(ziel) + ";" if ziel else ""}
 startApp(APP);
 </script>
 </body>

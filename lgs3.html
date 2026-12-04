@@ -36,6 +36,8 @@ header.bar { background: var(--brand); color: var(--brand-ink); border-radius: 1
 .road button { font: 500 15px var(--font-body); border: 2px solid var(--line); border-radius: 999px; padding: 5px 13px; color: var(--muted); background: var(--card); cursor: pointer; }
 .road button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); font-weight: 700; background: var(--tip-bg); }
 .road .new { border-color: var(--fill); background: var(--fill-soft); color: var(--ink); font-weight: 700; }
+.road a.erkl { font: 500 15px var(--font-body); border: 2px solid var(--line); border-radius: 999px; padding: 5px 13px; color: var(--muted); background: var(--card); text-decoration: none; }
+.road a.erkl:hover { border-color: var(--brand); color: var(--brand); }
 .progress { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .progress span { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); color: var(--muted); font: 700 13px var(--font-body); display: grid; place-items: center; }
 .progress span.cur { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
@@ -116,6 +118,7 @@ footer { text-align: center; font-size: 13px; color: var(--muted); }
   <main class="card" id="card" aria-live="polite">
     <div class="road" id="methods"></div>
     <div class="road" id="modes">
+      <a class="erkl" href="lgs3-erklaerung.html">📖 Erklärung</a>
       <button type="button" data-mode="ueben">✏️ Selbst rechnen</button>
       <button type="button" data-mode="vor">👀 Vormachen</button>
       <button type="button" class="new" id="newTask">🎲 Neue Aufgabe</button>
@@ -593,6 +596,9 @@ document.addEventListener("keydown", e => {
 });
 drawChips();
 newTask();
+function fromHash() { if (location.hash === "#vor") setMode("vor"); else if (location.hash === "#ueben" || location.hash === "#neu") setMode("ueben"); }
+fromHash();
+window.addEventListener("hashchange", fromHash);
 </script>
 </body>
 </html>
