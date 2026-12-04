@@ -66,34 +66,34 @@ const APP = {
         rule("Merke", `${na} · ${nc} = 0 &nbsp;⇔&nbsp; ${na} und ${nc} sind <b>orthogonal</b> (stehen senkrecht aufeinander).`, 3.6); } },
     { eyebrow: "Zusammenfassung", title: "Winkel in vier Schritten", dur: 12000, html: () =>
       rule("So gehst du vor", `<ol><li>Skalarprodukt ${na} · ${nb} = a₁·b₁ + a₂·b₂ + a₃·b₃</li><li>Längen |${na}| und |${nb}|</li><li>cos α = ${bigFr(`${na} · ${nb}`, `|${na}| · |${nb}|`)}</li><li>α = cos⁻¹(…) mit dem Taschenrechner (DEG)</li></ol>`, 0) +
-      rule("Gut zu wissen", `<ul><li>Skalarprodukt negativ ⇒ α ist stumpf (über 90°).</li><li>Skalarprodukt 0 ⇒ α = 90°, die Vektoren sind orthogonal.</li></ul>`, 1) },
-    { eyebrow: "Probier es selbst", title: "Drei Aufgaben zum Üben", quiz: true }
+      rule("Gut zu wissen", `<ul><li>Skalarprodukt negativ ⇒ α ist stumpf (über 90°).</li><li>Skalarprodukt 0 ⇒ α = 90°, die Vektoren sind orthogonal.</li></ul>`, 1) }
   ],
-  quizIntro: "Rechne selbst und trage deine Ergebnisse ein. Winkel rundest du auf zwei Nachkommastellen (Komma oder Punkt). Dann drücke „Prüfen“.",
-  makeTasks() {
-    const angTask = neg => tryGen(() => {
+  exercises: (() => {
+    const ang = neg => () => {
       const { v: a, L: La } = niceVec(8), { v: b, L: Lb } = niceVec(8), d = dot3(a, b), c = d / (La * Lb);
       ensure(d !== 0 && Math.abs(c) < .97 && (neg ? d < 0 : d > 0));
       const al = DEG(Math.acos(c)), g = gcd(d, La * Lb), z = d / g, n = La * Lb / g;
-      return { q: `Berechne den Winkel α zwischen ${na} = ${vec(a)} und ${nb} = ${vec(b)}.`,
-        lines: [["Schritt 1: Skalarprodukt", `${na} · ${nb} = ${B(d)}`], ["Schritt 2: Längen", `|${na}| = ${B(La)} &nbsp; |${nb}| = ${B(Lb)}`],
-          ["Schritt 3 und 4: Winkel (auf zwei Nachkommastellen)", `α ≈ ${B(Math.round(al * 100) / 100, { tol: .011, w: 1 })} °`]],
-        tips: [`Skalarprodukt: ${dotLine(a, b)}.`, `Längen: |${na}| = ${root(a.map(x => x * x).join(" + "))}, |${nb}| = ${root(b.map(x => x * x).join(" + "))}.`,
-          `cos α = ${bigFr(d, `${La} · ${Lb}`)}. Tippe cos⁻¹(${d}/${La * Lb}) in den Taschenrechner (DEG).`],
-        sol: M(`${na} · ${nb} = ${dotLine(a, b)} = ${sumStr(prods(a, b))} = ${d}`) + M(`|${na}| = ${lenLine(a)} = ${La}, &nbsp; |${nb}| = ${lenLine(b)} = ${Lb}`) +
-          M(`cos α = ${bigFr(d, `${La} · ${Lb}`)} = ${n === 1 ? num(z) : bigFr(num(z), n)} &nbsp;⇒&nbsp; α ≈ ${dec(al)}°`),
-        done: `α ≈ ${dec(al)}°` };
-    });
-    const t3 = tryGen(() => {
-      const a = [nz(-4, 4), nz(-4, 4), rnd(-4, 4)], orth = Math.random() < .5;
-      const b = [rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)], d = dot3(a, b);
-      ensure(b.filter(x => x).length >= 2 && (orth ? d === 0 : d !== 0 && Math.abs(d) <= 3));
-      return { q: `Stehen ${na} = ${vec(a)} und ${nb} = ${vec(b)} senkrecht aufeinander (orthogonal)?`,
-        lines: [["Berechne das Skalarprodukt.", `${na} · ${nb} = ${B(d)}`], ["Entscheide.", SEL(orth ? "orthogonal (α = 90°)" : "nicht orthogonal", ["orthogonal (α = 90°)", "nicht orthogonal"])]],
-        tips: [`Multipliziere Zeile für Zeile und addiere: ${dotLine(a, b)}.`, `Produkte: ${sumStr(prods(a, b))} = ${d}.`, "Ist das Skalarprodukt 0, sind die Vektoren orthogonal."],
-        sol: M(`${na} · ${nb} = ${dotLine(a, b)} = ${sumStr(prods(a, b))} = ${d}`) + verdict(orth ? "ok" : "no", orth ? "Das Skalarprodukt ist 0. Die Vektoren sind orthogonal." : `Das Skalarprodukt ist ${num(d)}, also nicht 0. Die Vektoren sind nicht orthogonal.`),
-        done: orth ? "Orthogonal!" : "Nicht orthogonal." };
-    });
-    return shuffle([angTask(false), angTask(Math.random() < .5)]).concat([t3]);
-  }
+      return { title: "Winkel zwischen zwei Vektoren", q: `Berechne den Winkel α zwischen ${na} = ${vec(a)} und ${nb} = ${vec(b)}. Runde auf zwei Nachkommastellen.`,
+        steps: [
+          { t: "Schritt 1: Skalarprodukt", say: "Multipliziere Zeile für Zeile und addiere.", m: M(`${na} · ${nb} = ${dotLine(a, b)} = ${sumStr(prods(a, b))} = ${B(d)}`),
+            tips: ["Obere Zahl mal obere Zahl, mittlere mal mittlere, untere mal untere.", `Produkte: ${sumStr(prods(a, b))}`] },
+          { t: "Schritt 2: Länge von a", m: M(`|${na}| = ${lenLine(a)} = ${B(La)}`), tips: [`Summe der Quadrate: ${a.map(x => x * x).reduce((x, y) => x + y)}`] },
+          { t: "Schritt 3: Länge von b", m: M(`|${nb}| = ${lenLine(b)} = ${B(Lb)}`), tips: [`Summe der Quadrate: ${b.map(x => x * x).reduce((x, y) => x + y)}`] },
+          { t: "Schritt 4: In die Formel einsetzen", say: "Skalarprodukt oben, Produkt der Längen unten.", m: M(`cos α = ${bigFr(`${na} · ${nb}`, `|${na}| · |${nb}|`)} = ${bigFr(num(d), `${La} · ${Lb}`)}${n !== La * Lb ? ` = ${n === 1 ? num(z) : bigFr(num(z), n)}` : ""}`) },
+          { t: "Schritt 5: Winkel mit cos⁻¹", say: "Taschenrechner auf DEG. Nicht zwischendurch runden.",
+            m: M(`α = cos⁻¹(${bigFr(num(d), La * Lb)}) ≈ ${B(Math.round(al * 100) / 100, { tol: .011, w: 1, shown: dec(al) })} °`), tips: [`Tippe: SHIFT cos ( ${d} : ${La * Lb} ) =`] }],
+        done: M(`α ≈ ${dec(al)}°${d < 0 ? " (stumpf, weil das Skalarprodukt negativ ist)" : ""}`) };
+    };
+    const orth = () => {
+      const a = [nz(-4, 4), nz(-4, 4), rnd(-4, 4)], o = Math.random() < .5, b = [rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)], d = dot3(a, b);
+      ensure(b.filter(x => x).length >= 2 && (o ? d === 0 : d !== 0 && Math.abs(d) <= 3));
+      return { title: "Orthogonal oder nicht?", q: `Stehen ${na} = ${vec(a)} und ${nb} = ${vec(b)} senkrecht aufeinander (orthogonal)?`,
+        steps: [
+          { t: "Skalarprodukt berechnen", say: "Multipliziere Zeile für Zeile und addiere.", m: M(`${na} · ${nb} = ${dotLine(a, b)} = ${sumStr(prods(a, b))} = ${B(d)}`), tips: [`Produkte: ${sumStr(prods(a, b))}`] },
+          { t: "Entscheiden", say: "Ist das Skalarprodukt 0, sind die Vektoren orthogonal.",
+            choice: { opts: ["Skalarprodukt 0 ⇒ orthogonal (α = 90°)", "Skalarprodukt nicht 0 ⇒ nicht orthogonal"], ans: o ? 0 : 1, cls: o ? "ok" : "no" }, tips: ["Vergleiche dein Ergebnis mit 0."] }],
+        done: M(o ? "Die Vektoren sind orthogonal." : "Die Vektoren sind nicht orthogonal.") };
+    };
+    return [ang(false), orth, ang(true)];
+  })()
 };

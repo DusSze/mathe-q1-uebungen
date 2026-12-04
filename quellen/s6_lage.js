@@ -9,7 +9,7 @@ function kcheck(u, v) {
   const ks = v.map((x, i) => rat(x, u[i])), same = ks.every(k => k[0] * ks[0][1] === ks[0][0] * k[1]);
   return { ks, same,
     b1: (d, od) => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: term(u[i], vk, true), rhs: num(v[i]), op: od !== false && u[i] !== 1 ? ": " + par(u[i]) : "", opd: od, d }))),
-    b2: d => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: vk, rhs: fr(ks[i]), cls: "fin", d }))) };
+    b2: (d, bx) => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: vk, rhs: bx && u[i] !== 1 ? B(ks[i][0] / ks[i][1], { shown: fr(ks[i]) }) : fr(ks[i]), cls: "fin", d }))) };
 }
 /* Punktprobe Q in g mit Parameter r */
 function ppr(p, u, R) {
@@ -18,7 +18,7 @@ function ppr(p, u, R) {
   return { ts, same,
     b1: (d, od) => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: expr([[p[i], ""], [u[i], vr]]), rhs: num(R[i]), op: od !== false && p[i] !== 0 ? opAdd(-p[i]) : "", opd: od, d }))),
     b2: (d, od) => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: term(u[i], vr, true), rhs: num(c[i]), cls: p[i] ? "chg" : "", op: od !== false && u[i] !== 1 ? ": " + par(u[i]) : "", opd: od, d }))),
-    b3: d => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: vr, rhs: fr(ts[i]), cls: "fin", d }))) };
+    b3: (d, bx) => lgs([0, 1, 2].map(i => ({ l: L3[i], lhs: vr, rhs: bx && u[i] !== 1 ? B(ts[i][0] / ts[i][1], { shown: fr(ts[i]) }) : fr(ts[i]), cls: "fin", d }))) };
 }
 /* Gleichsetzen p + r·u = q + s·v und lösen (r aus II entfernen) */
 function solveRS(p, u, q, v) {
@@ -30,21 +30,21 @@ function solveRS(p, u, q, v) {
   const r0 = (c[0] - b[0] * sv) / a[0], L = a[2] * r0 + b[2] * sv, ok = Math.abs(L - c[2]) < 1e-9;
   const raw = i => ({ l: L3[i], lhs: expr([[p[i], ""], [u[i], vr]]), rhs: expr([[q[i], ""], [v[i], vs]]) });
   const opOrd = i => [p[i] ? opAdd(-p[i]) : "", v[i] ? (v[i] > 0 ? "− " : "+ ") + term(Math.abs(v[i]), vs, true) : ""].filter(Boolean).join(" ");
-  const ord = i => ({ l: L3[i], lhs: expr([[a[i], vr], [b[i], vs]]), rhs: num(c[i]) });
+  const ord = (i, bx) => ({ l: L3[i], lhs: expr([[a[i], vr], [b[i], vs]]), rhs: bx ? B(c[i]) : num(c[i]) });
   const comb = (mu === 1 ? "" : mu + "·") + "II" + (nu2 < 0 ? " + " : " − ") + (Math.abs(nu2) === 1 ? "" : Math.abs(nu2) + "·") + "I";
   const S = add(p, mul(r0, u));
   return { a, b, c, mu, nu: nu2, Bs, Cs, s0: sv, r0, L, ok, S, comb,
     bA: (d, od) => lgs([0, 1, 2].map(i => Object.assign(raw(i), { op: od !== false ? opOrd(i) : "", opd: od, d }))),
-    bB: (d, od) => lgs([0, 1, 2].map(i => Object.assign(ord(i), { cls: "chg", d, op: i === 1 && od !== false ? comb : "", opd: od }))),
-    bC: (d, od) => lgs([ord(0), { l: "II", lhs: term(Bs, vs, true), rhs: num(Cs), cls: "chg", op: od !== false && Bs !== 1 ? ": " + par(Bs) : "", opd: od }, ord(2)].map(r => Object.assign(r, { d }))),
-    bD: d => lgs([ord(0), { l: "II", lhs: vs, rhs: num(sv), cls: "fin" }, ord(2)].map(r => Object.assign(r, { d }))),
-    bR: (d, d2, d3) => { const pr = -b[0] * 0 + b[0] * sv;
+    bB: (d, od, bx) => lgs([0, 1, 2].map(i => Object.assign(ord(i, bx), { cls: "chg", d, op: i === 1 && od !== false ? comb : "", opd: od }))),
+    bC: (d, od, bx) => lgs([ord(0), { l: "II", lhs: bx ? B(Bs) + vs : term(Bs, vs, true), rhs: bx ? B(Cs) : num(Cs), cls: "chg", op: od !== false && Bs !== 1 ? ": " + par(Bs) : "", opd: od }, ord(2)].map(r => Object.assign(r, { d }))),
+    bD: (d, bx) => lgs([ord(0), { l: "II", lhs: vs, rhs: bx ? B(sv) : num(sv), cls: "fin" }, ord(2)].map(r => Object.assign(r, { d }))),
+    bR: (d, d2, d3, bx) => { const pr = -b[0] * 0 + b[0] * sv;
       return lgs([{ l: "⇒", lhs: `${term(a[0], vr, true)}${b[0] ? (b[0] < 0 ? " − " : " + ") + Math.abs(b[0]) + "·" + par(sv) : ""}`, rhs: num(c[0]), d },
         { l: "⇔", lhs: `${term(a[0], vr, true)}${pr ? " " + opAdd(pr) : ""}`, rhs: num(c[0]), op: pr ? opAdd(-pr) : "", opd: d2, d },
-        { l: "⇔", lhs: term(a[0], vr, true), rhs: num(c[0] - pr), op: a[0] !== 1 ? ": " + par(a[0]) : "", opd: d3, d: d2, cls: a[0] === 1 ? "fin" : "" }]
-        .concat(a[0] !== 1 ? [{ l: "⇔", lhs: vr, rhs: num(r0), cls: "fin", d: d3 }] : []), { head: `Setze ${vs} = ${num(sv)} in I ein:`, d }); },
-    bIII: (d, d2) => lgs([{ l: "⇒", lhs: [[a[2], r0], [b[2], sv]].filter(([x]) => x).map(([x, val], i) => (i ? (x < 0 ? " − " : " + ") : (x < 0 ? "−" : "")) + Math.abs(x) + "·" + par(val)).join("") || "0", rhs: num(c[2]), d },
-      { l: "⇔", lhs: num(L), rhs: num(c[2]), eq: ok ? "=" : "≠", cls: ok ? "fin" : "", d: d2 }], { head: `Setze ${vr} = ${num(r0)} und ${vs} = ${num(sv)} in III ein:`, d }) };
+        { l: "⇔", lhs: term(a[0], vr, true), rhs: bx && a[0] === 1 ? B(c[0] - pr) : num(c[0] - pr), op: a[0] !== 1 ? ": " + par(a[0]) : "", opd: d3, d: d2, cls: a[0] === 1 ? "fin" : "" }]
+        .concat(a[0] !== 1 ? [{ l: "⇔", lhs: vr, rhs: bx ? B(r0) : num(r0), cls: "fin", d: d3 }] : []), { head: `Setze ${vs} = ${num(sv)} in I ein:`, d }); },
+    bIII: (d, d2, bx) => lgs([{ l: "⇒", lhs: [[a[2], r0], [b[2], sv]].filter(([x]) => x).map(([x, val], i) => (i ? (x < 0 ? " − " : " + ") : (x < 0 ? "−" : "")) + Math.abs(x) + "·" + par(val)).join("") || "0", rhs: num(c[2]), d },
+      { l: "⇔", lhs: bx ? B(L) : num(L), rhs: num(c[2]), eq: bx ? "=?" : ok ? "=" : "≠", cls: ok && !bx ? "fin" : "", d: d2 }], { head: `Setze ${vr} = ${num(r0)} und ${vs} = ${num(sv)} in III ein:`, d }) };
 }
 /* kleine Skizzen der vier Fälle */
 const mini = k => {
@@ -119,53 +119,50 @@ const APP = {
         sheet(S.bB(1.5, false)) + say(`I und II sind wie in Beispiel 2. Also ist wieder ${vr} = ${num(S.r0)} und ${vs} = ${num(S.s0)}.`, 2.5) +
         sheet(S.bIII(3.4, 4.2)) + verdict("no", `Falsche Aussage (Widerspruch). Es gibt keinen gemeinsamen Punkt. g und h sind <b>windschief</b>.`, 5.2); } },
     { eyebrow: "Zusammenfassung", title: "Der Fahrplan auf einen Blick", dur: 12000, html: () => tree(null) +
-      rule("Tipps", `<ul><li>Bei der Kontrolle mit III: wahre Aussage ⇒ Schnittpunkt berechnen.</li><li>Gibt es in Schritt 1 verschiedene Werte für ${vk}, sind die Richtungsvektoren keine Vielfachen.</li></ul>`, .4) },
-    { eyebrow: "Probier es selbst", title: "Drei Aufgaben zum Üben", quiz: true }
+      rule("Tipps", `<ul><li>Bei der Kontrolle mit III: wahre Aussage ⇒ Schnittpunkt berechnen.</li><li>Gibt es in Schritt 1 verschiedene Werte für ${vk}, sind die Richtungsvektoren keine Vielfachen.</li></ul>`, .4) }
   ],
-  quizIntro: "Untersuche die Lage der Geraden. Fülle die Kästchen aus und wähle aus. Brüche kannst du so schreiben: 1/2.",
-  makeTasks() {
-    const JN = ["ja", "nein"];
-    const gen = kind => tryGen(() => {
+  exercises: (() => {
+    let order = shuffle([0, 1, 2, 3]), oi = 0;
+    const gen = () => {
+      const kind = order[oi++ % 4];
       const p = [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)], u = [nz(-3, 3), nz(-3, 3), nz(-3, 3)];
       let q, v;
-      if (kind < 2) {
-        const k = pick([2, -1, -2, 3]); v = mul(k, u);
-        q = add(p, mul(nz(-2, 2), u));
-        if (kind === 1) { const j = rnd(0, 2); q[j] += pick([1, -1, 2]); }
-      } else {
-        v = [nz(-3, 3), nz(-3, 3), rnd(-3, 3)];
-        const S = [rnd(-3, 5), rnd(-3, 5), rnd(-3, 5)], r0 = nz(-2, 2), s0 = nz(-2, 2);
-        p.splice(0, 3, ...sub(S, mul(r0, u))); q = sub(S, mul(s0, v));
-        if (kind === 3) q[2] += nz(-2, 2);
-      }
-      ensure([...p, ...q, ...v].every(x => Math.abs(x) <= 10));
-      const K = kcheck(u, v);
-      ensure(kind < 2 ? K.same : !K.same);
-      const lines = [["Schritt 1: Sind die Richtungsvektoren Vielfache voneinander?", SEL(kind < 2 ? "ja" : "nein", JN)]];
-      let sol = M(`${nv} = ${vk} · ${nu}:`) + sheet(K.b1(null), K.b2(null)), tips;
+      if (kind < 2) { v = mul(pick([2, -1, -2, 3]), u); q = add(p, mul(nz(-2, 2), u)); if (kind === 1) { const j = rnd(0, 2); q[j] += pick([1, -1, 2]); } }
+      else { v = [nz(-3, 3), nz(-3, 3), rnd(-3, 3)]; const S = [rnd(-3, 5), rnd(-3, 5), rnd(-3, 5)], r0 = nz(-2, 2), s0 = nz(-2, 2);
+        p.splice(0, 3, ...sub(S, mul(r0, u))); q = sub(S, mul(s0, v)); if (kind === 3) q[2] += nz(-2, 2); }
+      ensure([...p, ...q, ...v].every(x => Math.abs(x) <= 10) && u.some(x => x !== 1));
+      const K = kcheck(u, v); ensure(kind < 2 ? K.same : !K.same);
+      const steps = [
+        { t: "Schritt 1: Sind die Richtungsvektoren Vielfache?", say: `Prüfe ${nv} = ${vk} · ${nu}. Löse jede Zeile nach ${vk} auf (Brüche als 1/2).`, m: sheet(K.b1(null), K.b2(null, true)),
+          tips: [`Teile jede Zahl von ${nv} durch die Zahl von ${nu} in derselben Zeile.`, K.ks.map((k, i) => `${L3[i]}: ${num(v[i])} : ${par(u[i])}`).join(", &nbsp; ")] },
+        { t: "Entscheiden", say: `Kommt in allen Zeilen dasselbe ${vk} heraus?`, choice: { opts: [`Ja, immer dasselbe ${vk} ⇒ Vielfache (identisch oder echt parallel)`, `Nein, verschiedene Werte ⇒ keine Vielfachen (schneiden oder windschief)`], ans: kind < 2 ? 0 : 1 } }];
+      let doneTxt;
       if (kind < 2) {
         const P = ppr(p, u, q);
-        lines.push([`Schritt 2: Liegt der Stützpunkt ${pt("Q", q)} von h auf g?`, SEL(kind === 0 ? "ja" : "nein", JN)]);
-        sol += verdict("info", `Alle Werte für ${vk} sind gleich ⇒ Vielfache.`) + M(`Punktprobe: ${vec(p)} + ${vr} · ${vec(u)} = ${vec(q)}`) + sheet(P.b1(null), P.b2(null), P.b3(null)) +
-          verdict(kind === 0 ? "ok" : "no", kind === 0 ? "Immer dasselbe r ⇒ Q liegt auf g ⇒ g und h sind identisch." : "Verschiedene Werte für r ⇒ Q liegt nicht auf g ⇒ g und h sind echt parallel.");
-        tips = [`Löse jede Zeile von ${nv} = ${vk} · ${nu} nach ${vk} auf. Gleiche Werte ⇒ Vielfache.`, `Punktprobe: Setze ${vec(p)} + ${vr} · ${vec(u)} = ${vec(q)} und löse jede Zeile nach ${vr} auf.`, "Gleiche Werte für r ⇒ identisch, verschiedene ⇒ echt parallel."];
+        steps.push({ t: "Schritt 2: Punktprobe mit Q", say: `Liegt der Stützpunkt ${pt("Q", q)} von h auf g? Setze gleich und löse jede Zeile nach ${vr} auf.`,
+          m: M(`${vec(p)} + ${vr} · ${vec(u)} = ${vec(q)}`) + sheet(P.b1(null), P.b2(null), P.b3(null, true)),
+          tips: ["Erst die Zahl ohne r nach rechts bringen, dann durch die Zahl vor r teilen."] },
+          { t: "Entscheiden", say: `Ist ${vr} in allen Zeilen gleich?`, choice: { opts: ["Ja ⇒ Q liegt auf g ⇒ g und h sind identisch", "Nein ⇒ Q liegt nicht auf g ⇒ g und h sind echt parallel"], ans: kind, cls: kind ? "no" : "ok" } });
+        doneTxt = kind === 0 ? "g und h sind identisch." : "g und h sind echt parallel.";
       } else {
         const S = solveRS(p, u, q, v);
         ensure(S.Bs !== 0 && Number.isInteger(S.s0) && Number.isInteger(S.r0) && S.S.every(x => Math.abs(x) <= 12));
-        lines.push(["Schritt 2: Gleichsetzen, mit I und II lösen", `${vr} = ${B(S.r0)} &nbsp; ${vs} = ${B(S.s0)}`], ["Kontrolle mit III", SEL(kind === 2 ? "wahre Aussage" : "falsche Aussage", ["wahre Aussage", "falsche Aussage"])]);
-        sol += verdict("info", `Die Werte für ${vk} sind verschieden ⇒ keine Vielfachen.`) + M(`${vec(p)} + ${vr} · ${vec(u)} = ${vec(q)} + ${vs} · ${vec(v)}`) +
-          sheet(S.bA(null), S.bB(null), S.bC(null), S.bD(null), S.bR(null), S.bIII(null)) +
-          (kind === 2 ? verdict("ok", `Wahre Aussage ⇒ g und h schneiden sich. S = ${vec(p)} + ${par(S.r0)} · ${vec(u)} = ${vec(S.S)}`) : verdict("no", "Falsche Aussage ⇒ g und h sind windschief."));
-        tips = [`Löse jede Zeile von ${nv} = ${vk} · ${nu} nach ${vk} auf. Verschiedene Werte ⇒ keine Vielfachen.`,
-          `Geordnetes LGS: ${[0, 1, 2].map(i => `${L3[i]}: ${expr([[S.a[i], vr], [S.b[i], vs]])} = ${num(S.c[i])}`).join(", &nbsp; ")}. Rechne ${S.comb}.`,
-          `${vs} = ${num(S.s0)}, ${vr} = ${num(S.r0)}. Setze beide in III ein und vergleiche.`];
-        if (kind === 2) lines.push(["Schnittpunkt (r in g einsetzen)", `S = ${vecB(S.S)}`]);
+        steps.push(
+          { t: "Schritt 2: Gleichsetzen und ordnen", say: `${vr} und ${vs} nach links, Zahlen nach rechts. Schreibe das geordnete LGS auf.`,
+            m: M(`${vec(p)} + ${vr} · ${vec(u)} = ${vec(q)} + ${vs} · ${vec(v)}`) + sheet(S.bA(null), S.bB(null, false, true)),
+            tips: [[0, 1, 2].map(i => `${L3[i]}: ${num(q[i])} ${opAdd(-p[i])} = ${num(S.c[i])}`).join(", &nbsp; ")] },
+          { t: `${vr} aus II entfernen`, say: `Rechne ${S.comb}. III bleibt für die Kontrolle stehen.`, m: sheet(S.bB(null), S.bC(null, false, true)),
+            tips: [`Spalte für Spalte: ${S.mu === 1 ? "" : S.mu + "·"}(Zahl aus II) ${S.nu < 0 ? "+" : "−"} ${Math.abs(S.nu) === 1 ? "" : Math.abs(S.nu) + "·"}(Zahl aus I). Bei ${vr} kommt 0 heraus.`] },
+          { t: `${vs} berechnen`, say: `Teile II durch die Zahl vor ${vs}.`, m: sheet(S.bC(null), S.bD(null, true)), tips: [`${num(S.Cs)} : ${par(S.Bs)}`] },
+          { t: `${vr} berechnen`, say: `Setze ${vs} in I ein.`, m: sheet(S.bR(null, null, null, true)), tips: [`Rechne ${S.b[0] ? Math.abs(S.b[0]) + "·" + par(S.s0) : ""} aus und bringe es auf die rechte Seite.`] },
+          { t: "Kontrolle mit III", say: `Setze ${vr} und ${vs} in III ein und rechne die linke Seite aus.`, m: sheet(S.bIII(null, null, true)), tips: ["Erst die Produkte, dann addieren."] },
+          { t: "Entscheiden", say: "Steht links und rechts dieselbe Zahl?", choice: { opts: ["Wahre Aussage ⇒ g und h schneiden sich", "Falsche Aussage ⇒ g und h sind windschief"], ans: kind - 2, cls: kind === 2 ? "ok" : "no" } });
+        if (kind === 2) steps.push({ t: "Schnittpunkt berechnen", say: `Setze ${vr} = ${num(S.r0)} in g ein.`, m: M(`${vec(p)} + ${par(S.r0)} · ${vec(u)} = ${vec(p)} + ${vec(mul(S.r0, u))} = ${vecB(S.S)}`),
+          tips: [`Erst ${par(S.r0)} · ${nu} = ${vec(mul(S.r0, u))}, dann Zeile für Zeile addieren.`] });
+        doneTxt = kind === 2 ? `g und h schneiden sich in ${pt("S", S.S)}.` : "g und h sind windschief.";
       }
-      lines.push(["Lage der Geraden", SEL(LAGE[kind], LAGE)]);
-      return { q: `Untersuche die Lage der Geraden g und h.<div class="m">${gEq(p, u)}</div><div class="m">${hEq(q, v)}</div>`, lines, tips, sol, done: `g und h: ${LAGE[kind]}.` };
-    });
-    const kinds = shuffle([0, 1, 2, 3]).slice(0, 3);
-    if (!kinds.includes(2) && !kinds.includes(3)) kinds[2] = pick([2, 3]);
-    return kinds.map(gen);
-  }
+      return { title: "Lage von g und h", q: `Untersuche die Lage der Geraden g und h.<div class="m">${gEq(p, u)}</div><div class="m">${hEq(q, v)}</div>`, steps, done: M(doneTxt) };
+    };
+    return [gen];
+  })()
 };

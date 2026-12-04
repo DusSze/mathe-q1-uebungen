@@ -38,29 +38,31 @@ const APP = {
         T(2, 2.6) + T(-1, 3.6); } },
     { eyebrow: "Zusammenfassung", title: "Gerade durch A und B", dur: 12000, html: () =>
       rule("So gehst du vor", `<ol><li>Stützvektor: ${np} = ${nOA} (Koordinaten von A)</li><li>Richtungsvektor: ${nu} = ${nAB} = B − A</li><li>Einsetzen: g: ${xv} = ${np} + ${vt} · ${nu}</li></ol>`, 0) +
-      rule("Gut zu wissen", "Du könntest auch B als Stützpunkt nehmen. Dann sieht die Gleichung anders aus, beschreibt aber dieselbe Gerade. In den Aufgaben nimmst du immer den ersten Punkt als Stützpunkt.", 1) },
-    { eyebrow: "Probier es selbst", title: "Drei Aufgaben zum Üben", quiz: true }
+      rule("Gut zu wissen", "Du könntest auch B als Stützpunkt nehmen. Dann sieht die Gleichung anders aus, beschreibt aber dieselbe Gerade. In den Aufgaben nimmst du immer den ersten Punkt als Stützpunkt.", 1) }
   ],
-  makeTasks() {
-    const base = (nF, nS, F, S) => {
-      const u = sub(S, F), nv = arw(nF + nS);
-      return { u, nv,
-        lines: [[`Stützvektor (Ortsvektor von ${nF})`, `${np} = ${vecB(F)}`], [`Richtungsvektor ${nv} = ${nS} − ${nF}`, `${nu} = ${vecB(u)}`]],
-        tips: [`Der Stützvektor hat dieselben Zahlen wie der Punkt ${nF}.`, `Richtungsvektor: Spitze minus Fuß: ${nu} = ${diffVec(S, F)}`, `Danach einsetzen: g: x = ${np} + t · ${nu}.`],
-        sol: M(`${np} = ${arw("O" + nF)} = ${vec(F)}`) + M(`${nu} = ${nv} = ${diffVec(S, F)} = ${vec(u)}`) + M(gEq(F, u), null, "res"),
-        done: `g: x = (${F.map(num).join(" | ")}) + t · (${u.map(num).join(" | ")})` };
+  exercises: (() => {
+    const two = (nF, nS, lo, hi, neg) => () => {
+      const F = [rnd(lo, hi), rnd(lo, hi), rnd(lo, hi)], S = [rnd(lo, hi), rnd(lo, hi), rnd(lo, hi)], u = sub(S, F), nv = arw(nF + nS);
+      ensure(u.filter(x => x).length >= 2 && (!neg || F.some(x => x < 0)));
+      return { title: "Gerade durch zwei Punkte", q: `Stelle eine Gleichung der Geraden g durch ${pt(nF, F)} und ${pt(nS, S)} auf. Nimm ${nF} als Stützpunkt.`,
+        steps: [
+          { t: "Schritt 1: Stützvektor", say: `Der Stützvektor ist der Ortsvektor von ${nF}. Er hat dieselben Zahlen wie ${nF}.`, m: M(`${np} = ${arw("O" + nF)} = ${vecB(F)}`), tips: [`Schreibe die Koordinaten von ${nF} untereinander.`] },
+          { t: "Schritt 2: Richtungsvektor", say: `Der Richtungsvektor zeigt von ${nF} nach ${nS}: Spitze minus Fuß.`, m: M(`${nu} = ${nv} = ${diffVec(S, F)} = ${vecB(u)}`),
+            tips: [`Rechne ${nS} − ${nF}, Zeile für Zeile.`, `Obere Zeile: ${num(S[0])} − ${par(F[0])} = ${num(u[0])}`] },
+          { t: "Schritt 3: Einsetzen", say: `In g: ${xv} = ${np} + ${vt} · ${nu} einsetzen.`, m: M(gEq(F, u)) }],
+        done: M(gEq(F, u)) };
     };
-    const mk = (nF, nS, lo, hi, neg) => tryGen(() => { const F = [rnd(lo, hi), rnd(lo, hi), rnd(lo, hi)], S = [rnd(lo, hi), rnd(lo, hi), rnd(lo, hi)]; const u = sub(S, F);
-      ensure(u.filter(x => x).length >= 2 && (!neg || F.some(x => x < 0))); const t = base(nF, nS, F, S);
-      t.q = `Stelle eine Gleichung der Geraden g durch ${pt(nF, F)} und ${pt(nS, S)} auf. Nimm ${nF} als Stützpunkt.`; return t; });
-    const F3 = tryGen(() => { const F = [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)], S = [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)], u = sub(S, F), k = pick([2, -1, 3, -2]), Q = ptOn(F, u, k);
-      ensure(u.filter(x => x).length >= 2 && Q.every(x => Math.abs(x) <= 12)); return { F, S, u, k, Q }; });
-    const { F, S, u, k, Q } = F3;
-    const T3 = { q: `Die Gerade g geht durch ${pt("P", F)} und ${pt("Q", S)}, mit P als Stützpunkt. Bestimme den Richtungsvektor und den Punkt von g, den du für ${vt} = ${num(k)} erhältst.`,
-      lines: [["Richtungsvektor (Spitze minus Fuß)", `${nu} = ${arw("PQ")} = ${vecB(u)}`], [`Punkt für ${vt} = ${num(k)}`, `${vec(F)} + ${par(k)} · ${nu} = ${vecB(Q)}`]],
-      tips: [`${nu} = Q − P = ${diffVec(S, F)}`, `Rechne zuerst ${par(k)} · ${nu} = ${vec(mul(k, u))}.`, `Dann addierst du den Stützvektor Zeile für Zeile: ${F.map((x, i) => `${num(x)} + ${par(k * u[i])}`).join(", ")}.`],
-      sol: M(`${nu} = ${arw("PQ")} = ${diffVec(S, F)} = ${vec(u)}`) + M(gEq(F, u)) + M(`${vt} = ${num(k)}: &nbsp; ${vec(F)} + ${par(k)} · ${vec(u)} = ${vec(F)} + ${vec(mul(k, u))} = ${vec(Q)}`, null, "res"),
-      done: `Der Punkt ist (${Q.map(num).join(" | ")}).` };
-    return [mk("A", "B", 0, 5, false), mk("C", "D", -4, 4, true), T3];
-  }
+    const point = () => {
+      const F = [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)], S = [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)], u = sub(S, F), k = pick([2, -1, 3, -2]), Q = ptOn(F, u, k), ku = mul(k, u);
+      ensure(u.filter(x => x).length >= 2 && Q.every(x => Math.abs(x) <= 12));
+      return { title: "Punkt auf der Geraden berechnen", q: `Die Gerade g geht durch ${pt("P", F)} und ${pt("Q", S)}, mit P als Stützpunkt. Welchen Punkt von g erhältst du für ${vt} = ${num(k)}?`,
+        steps: [
+          { t: "Schritt 1: Richtungsvektor", say: "Spitze minus Fuß: Q − P.", m: M(`${nu} = ${arw("PQ")} = ${diffVec(S, F)} = ${vecB(u)}`), tips: [`Obere Zeile: ${num(S[0])} − ${par(F[0])} = ${num(u[0])}`] },
+          { t: "Schritt 2: Geradengleichung", m: M(gEq(F, u)) },
+          { t: `Schritt 3: ${num(k)} mal Richtungsvektor`, say: `Setze ${vt} = ${num(k)} ein. Rechne zuerst ${par(k)} · ${nu}.`, m: M(`${par(k)} · ${vec(u)} = ${vecB(ku)}`), tips: [`Jede Zahl mal ${par(k)}: ${par(k)} · ${par(u[0])} = ${num(ku[0])}`] },
+          { t: "Schritt 4: Stützvektor addieren", say: "Addiere Zeile für Zeile.", m: M(`${vec(F)} + ${vec(ku)} = ${vecB(Q)}`), tips: [`Obere Zeile: ${num(F[0])} + ${par(ku[0])} = ${num(Q[0])}`] }],
+        done: M(`Für ${vt} = ${num(k)} erhältst du den Punkt (${Q.map(num).join(" | ")}).`) };
+    };
+    return [two("A", "B", 0, 5, false), point, two("C", "D", -4, 4, true)];
+  })()
 };
