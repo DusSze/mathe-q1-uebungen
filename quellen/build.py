@@ -11,6 +11,10 @@ SEITEN = [
     ("gerade-aufstellen.html", "s4_gerade.js", "Gerade aus zwei Punkten", "Stützvektor und Richtungsvektor", "g:"),
     ("punktprobe-gerade.html", "s5_punktprobe.js", "Punktprobe bei Geraden", "Liegt der Punkt auf der Geraden?", "R∈g ?"),
     ("lagebeziehung-geraden.html", "s6_lage.js", "Lagebeziehung von Geraden", "identisch, parallel, schneidend oder windschief", "g | h"),
+    ("normalenvektor.html", "s7_normalenvektor.js", "Normalenvektor und Punktprobe", "Ebenen in Koordinatenform", "n→"),
+    ("koordinatenform-aufstellen.html", "s8_koordinatenform.js", "Koordinatenform aufstellen", "aus Normalenvektor und Punkt", "E: …=d"),
+    ("normalenform.html", "s9_normalenform.js", "Normalenform", "Normalenform ↔ Koordinatenform", "[x−p]·n"),
+    ("parameterform-koordinatenform.html", "s10_kreuzprodukt.js", "Parameterform → Koordinatenform", "Normalenvektor mit dem Kreuzprodukt", "u × v"),
 ]
 # Erklärungen zu den älteren Übungen (die Übung selbst bleibt die bestehende Seite)
 ERKL = [
