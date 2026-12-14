@@ -13,7 +13,8 @@ SEITEN = [
     ("lagebeziehung-geraden.html", "s6_lage.js", "Lagebeziehung von Geraden", "identisch, parallel, schneidend oder windschief", "g | h"),
     ("normalenvektor.html", "s7_normalenvektor.js", "Normalenvektor und Punktprobe", "Ebenen in Koordinatenform", "n→"),
     ("koordinatenform-aufstellen.html", "s8_koordinatenform.js", "Koordinatenform aufstellen", "aus Normalenvektor und Punkt", "E: …=d"),
-    ("parameterform-koordinatenform.html", "s10_kreuzprodukt.js", "Koordinatenform aufstellen mit dem Kreuzprodukt", "aus der Parameterform und aus drei Punkten", "u × v"),
+    ("parameterform-koordinatenform.html", "s10_kreuzprodukt.js", "Parameterform → Koordinatenform", "Normalenvektor mit dem Kreuzprodukt", "u × v"),
+    ("ebene-drei-punkte-koordinatenform.html", "s11_drei_punkte.js", "Drei Punkte → Koordinatenform", "über die Parameterform und das Kreuzprodukt", "A B C"),
 ]
 # Erklärungen zu den älteren Übungen (die Übung selbst bleibt die bestehende Seite)
 ERKL = [

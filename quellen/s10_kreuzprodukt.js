@@ -1,4 +1,4 @@
-/* 10) Parameterform → Koordinatenform (nur Kreuzprodukt) und Ebene aus drei Punkten – GK */
+/* 10) Parameterform → Koordinatenform, nur mit dem Kreuzprodukt (GK) */
 /* --- gemeinsam: Koordinatenform, Normalenvektor (wird in jede Seite kopiert) --- */
 const XN = ["x₁", "x₂", "x₃"], KC = ["k1", "k3", "ka"];
 const nn = arw("n");
@@ -82,12 +82,12 @@ const nStep = (u, v, j, eb) => ({ eyebrow: eb, title: `n${SUB[j]} berechnen`, du
   say(j === 0 ? "Grün mal grün, minus rot mal rot. Negative Zahlen in Klammern!" : j === 1 ? "Eine Zeile tiefer: wieder über Kreuz mal, dann minus." : "Noch eine Zeile tiefer, dann ist n fertig.", 3.8) });
 const nFull = (u, v) => [0, 1, 2].map(j => M(`${nLine(u, v, j)} ${nCalc(u, v, j)}`)).join("");
 const APP = {
-  key: "param-koord-gk",
+  key: "param-koord-kp",
   steps: [
-    { eyebrow: "Teil 1 · Einstieg", title: "Von der Parameterform zur Koordinatenform", dur: 13000, html: () =>
+    { eyebrow: "Einstieg", title: "Von der Parameterform zur Koordinatenform", dur: 13000, html: () =>
       M(pf(p0, u0, v0), 0, "box") + fig1({ E: .6, uv: 1.2, n: 2.8 }) +
       say(`Für die Koordinatenform brauchen wir einen Normalenvektor ${nn}. Er muss senkrecht auf <b>beiden</b> Spannvektoren ${nu} und ${nv} stehen. Den bekommen wir mit dem Kreuzprodukt ${nn} = ${nu} × ${nv}.`, 4) },
-    { eyebrow: "Teil 1 · Schritt 1", title: "Ablesen", dur: 10000, html: () =>
+    { eyebrow: "Schritt 1", title: "Ablesen", dur: 10000, html: () =>
       M(pf(p0, u0, v0), null, "box") +
       M(grp(`${np} = ${vec(p0)}`, `${nu} = ${vec(u0, "k2")}`, `${nv} = ${vec(v0, "kb")}`), .8, "res") +
       say("Vorne steht der Stützvektor. Hinter r steht u, hinter s steht v.", 2) },
@@ -101,41 +101,22 @@ const APP = {
       `<div class="figrow">${schema(u0, v0, { letters: true, pair: 0, d: .3, strike: true })}<div>${M(nLine(u0, v0, 0, true), 2.4, "box")}</div></div>` +
       say("Erst die grüne Linie (links oben · rechts unten), dann die rote Linie (links unten · rechts oben). Grün minus Rot.", 3.4) +
       rule("Merke", M(nLine(u0, v0, 0, true)) + M(nLine(u0, v0, 1, true)) + M(nLine(u0, v0, 2, true)), 5) },
-    { eyebrow: "Teil 1 · Schritt 2", title: "Jetzt mit Zahlen", dur: 10000, html: () =>
+    { eyebrow: "Schritt 2", title: "Jetzt mit Zahlen", dur: 10000, html: () =>
       `<div class="figrow">${schema(u0, v0, { rep: .8, strike: 1.8 })}<div>${say(`Genauso mit den Zahlen: ${nu} und ${nv} nebeneinander, darunter noch einmal, oberste und unterste Zeile streichen.`, .2)}</div></div>` },
-    nStep(u0, v0, 0, "Teil 1 · Schritt 2"), nStep(u0, v0, 1, "Teil 1 · Schritt 2"), nStep(u0, v0, 2, "Teil 1 · Schritt 2"),
-    { eyebrow: "Teil 1 · Schritt 3", title: "Probe: Steht n senkrecht?", dur: 12000, html: () =>
+    nStep(u0, v0, 0, "Schritt 2"), nStep(u0, v0, 1, "Schritt 2"), nStep(u0, v0, 2, "Schritt 2"),
+    { eyebrow: "Schritt 3", title: "Probe: Steht n senkrecht?", dur: 12000, html: () =>
       M(`${nn} = ${vec(n0)}`, null, "res") +
       M(`${nn} · ${nu} = ${dotLn(n0, u0)} = ${dotSum(n0, u0)} = 0 ✓`, .6, "box") +
       M(`${nn} · ${nv} = ${dotLn(n0, v0)} = ${dotSum(n0, v0)} = 0 ✓`, 1.8, "box") +
       say(`Beide Ergebnisse sind 0. Also steht ${nn} senkrecht auf ${nu} und auf ${nv}.`, 3) + fig1({ n: 3.8 }) },
-    { eyebrow: "Teil 1 · Schritt 4 und 5", title: "d berechnen, Gleichung aufschreiben", dur: 13000, html: () =>
+    { eyebrow: "Schritt 4 und 5", title: "d berechnen, Gleichung aufschreiben", dur: 13000, html: () =>
       M(grp(`${nn} = ${vec(n0)}`, `${np} = ${vec(p0)}`), null, "box") +
       say("d = Normalenvektor mal Stützvektor. Dann die Zahlen von n vor die x schreiben.", .3) +
       step(4, `d = ${dotLn(n0, p0)} = ${dotSum(n0, p0)} = ${num(d0)}`, 1.4) +
       step(5, kf(n0, d0), 2.8, "res") },
-    { eyebrow: "Teil 2 · Einstieg", title: "Ebene aus drei Punkten", dur: 12000, html: () =>
-      M(grp(pt("A", A0), pt("B", B0), pt("C", C0)), 0, "box") + fig2({ E: .6, P: .2, uv: 2.2 }) +
-      say(`Drei Punkte legen eine Ebene fest. Wir machen daraus eine Parameterform: Stützpunkt A, Spannvektoren ${nAB} und ${nAC}.`, 3.4) },
-    { eyebrow: "Teil 2 · Schritt 1 und 2", title: "Parameterform aufstellen", dur: 14000, html: () =>
-      M(grp(pt("A", A0), pt("B", B0), pt("C", C0)), null, "box") +
-      step(1, `Stützvektor: &nbsp; ${np} = A = ${vec(A0)}`, .6) +
-      step(2, `${nu} = ${nAB} = B − A = ${vec(B0)} − ${vec(A0)} = ${vec(uA)}`, 1.8) +
-      M(`${nv} = ${nAC} = C − A = ${vec(C0)} − ${vec(A0)} = ${vec(vA)}`, 3) +
-      M(pf(A0, uA, vA), 4.4, "res") },
-    { eyebrow: "Teil 2 · Schritt 3", title: "Kreuzprodukt wie in Teil 1", dur: 15000, html: () =>
-      `<div class="figrow">${schema(uA, vA, { strike: true, labels: .8 })}<div>${[0, 1, 2].map(j => M(`${nLine(uA, vA, j)} ${nCalc(uA, vA, j)}`, 1.6 + j * 1.4)).join("")}${M(`${nn} = ${vec(nA)}`, 6, "res")}</div></div>` +
-      warn("Achtung Minus: negative Zahlen in Klammern. Minus mal Minus gibt Plus, z. B. 0 − (−3) = 3.", 7) },
-    { eyebrow: "Teil 2 · Schritt 4 bis 6", title: "d, Gleichung und Probe", dur: 15000, html: () =>
-      M(grp(`${nn} = ${vec(nA)}`, `${np} = A = ${vec(A0)}`), null, "box") +
-      step(4, `d = ${dotLn(nA, A0)} = ${dotSum(nA, A0)} = ${dA}`, .6) +
-      step(5, kf(nA, dA), 1.8, "res") +
-      step(6, `Probe B: &nbsp; ${dotLn(nA, B0)} = ${dot3(nA, B0)} ✓`, 3) + M(`Probe C: &nbsp; ${dotLn(nA, C0)} = ${dot3(nA, C0)} ✓`, 3.6) +
-      say("B und C geben auch d. Die Gleichung stimmt.", 4.4) },
-    { eyebrow: "Zusammenfassung", title: "Koordinatenform aufstellen", dur: 14000, html: () =>
-      rule("Aus der Parameterform", `<ol><li>${np}, ${nu}, ${nv} ablesen.</li><li>${nn} = ${nu} × ${nv} mit der Eselsbrücke: nebeneinander, darunter noch einmal, oberste und unterste Zeile streichen, über Kreuz mal, dann minus.</li><li>Probe: ${nn} · ${nu} = 0 und ${nn} · ${nv} = 0.</li><li>d = ${nn} · ${np}.</li><li>n₁x₁ + n₂x₂ + n₃x₃ = d aufschreiben.</li></ol>`, 0) +
-      rule("Aus drei Punkten A, B, C", `<ol><li>Stützvektor: ${np} = A.</li><li>${nu} = B − A, &nbsp; ${nv} = C − A.</li><li>${nn} = ${nu} × ${nv}, dann d = ${nn} · ${np}.</li><li>Gleichung aufschreiben, Probe mit B und C.</li></ol>`, 1.2) +
-      say("Du darfst die Gleichung mit (−1) malnehmen oder durch eine Zahl teilen. Die Ebene bleibt dieselbe.", 2.4) }
+    { eyebrow: "Zusammenfassung", title: "Parameterform → Koordinatenform", dur: 13000, html: () =>
+      rule("So gehst du vor", `<ol><li>${np}, ${nu}, ${nv} ablesen.</li><li>${nn} = ${nu} × ${nv} mit der Eselsbrücke: nebeneinander, darunter noch einmal, oberste und unterste Zeile streichen, über Kreuz mal, dann minus.</li><li>Probe: ${nn} · ${nu} = 0 und ${nn} · ${nv} = 0.</li><li>d = ${nn} · ${np}.</li><li>n₁x₁ + n₂x₂ + n₃x₃ = d aufschreiben.</li></ol>`, 0) +
+      say("Du darfst die Gleichung mit (−1) malnehmen oder durch eine Zahl teilen. Die Ebene bleibt dieselbe.", 1.4) }
   ],
   exercises: (() => {
     const crossSteps = (u, v, N) => [0, 1, 2].map(j => { const [a, b] = PAIR[j];
@@ -167,6 +148,6 @@ const APP = {
           { t: "Probe mit B und C", say: "Setze B und C ein. Es muss auch d herauskommen.", m: M(`B: ${dotLn(N, Bp)} = ${dot3(N, Bp)} ✓ &nbsp;&nbsp; C: ${dotLn(N, Cp)} = ${dot3(N, Cp)} ✓`) }],
         done: M(kf(N, d)) };
     };
-    return [genParam(false), gen3P, genParam(true)];
+    return [genParam(false), genParam(true), genParam(false)];
   })()
 };
