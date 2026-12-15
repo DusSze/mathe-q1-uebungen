@@ -568,6 +568,14 @@ const nCol = n => vec(n.map((x, i) => `<span class="${KC[i]}">${num(x)}</span>`)
 const dotLn = (n, P) => { const ix = [0, 1, 2].filter(i => n[i] !== 0); return ix.map((i, k) => (k ? " + " : "") + (k ? par(n[i]) : num(n[i])) + "·" + par(P[i])).join(""); };
 const dotSum = (n, P) => { const ix = [0, 1, 2].filter(i => n[i] !== 0); return ix.map((i, k) => { const x = n[i] * P[i]; return k ? (x < 0 ? " − " + (-x) : " + " + x) : num(x); }).join(""); };
 const nz3 = n => [0, 1, 2].filter(i => n[i] !== 0);
+/* Einsetzen farbig: x₁ rot, x₂ grün, x₃ orange – dieselbe Farbe im Punkt bzw. Stützvektor */
+const XS = i => `<span class="${KC[i]}">${XN[i]}</span>`;
+const kfLX = n => expr(n.map((c, i) => [c, XS(i)]));
+const kfX = (n, d, name = "E") => `<span>${name}: ${kfLX(n)} = ${d == null ? "d" : num(d)}</span>`;
+const vecX = P => vec(P.map((x, i) => `<span class="${KC[i]}">${num(x)}</span>`));
+const ptX = (name, P) => `<span class="pt">${name}(${P.map((x, i) => `<span class="${KC[i]}">${num(x)}</span>`).join(" | ")})</span>`;
+const xAssign = P => `<span>${P.map((x, i) => `<span class="${KC[i]}">${XN[i]} = ${num(x)}</span>`).join(" &nbsp;&nbsp; ")}</span>`;
+const dotLnX = (n, P) => { const ix = [0, 1, 2].filter(i => n[i] !== 0); return ix.map((i, k) => (k ? " + " : "") + (k ? par(n[i]) : num(n[i])) + "·" + `<span class="${KC[i]}">${par(P[i])}</span>`).join(""); };
 /* rechter Winkel als echtes Quadrat im Raum: Ecke c, Richtungen a und b (werden auf Länge k gebracht) */
 const rq = (f, c, a, b, o = {}) => { const k = o.k || .5, ua = mul(k / len3(a), a), ub = mul(k / len3(b), b);
   return f.path([add(c, ua), add(add(c, ua), ub), add(c, ub)], { col: o.col || COL.ink, w: 1.6, d: o.d }); };
@@ -668,10 +676,10 @@ const APP = {
       say("Die Zahlen von n kommen vor x₁, x₂ und x₃. Rechts steht d, das kennen wir noch nicht.", .4) +
       M(kfCol(n0, null, true), 1.6, "box") + say("Kürzer geschrieben:", 2.6) + M(kfCol(n0, null), 3.2, "box") },
     { eyebrow: "Schritt 5", title: "Stützvektor einsetzen", dur: 13000, html: () =>
-      M(`E: ${kfL(n0)} = d`, null, "box") +
+      M(`E: ${kfLX(n0)} = d`, null, "box") +
       say("Zurück zur Parameterform: Der Stützvektor ist ein Punkt der Ebene. Ihn setzen wir für x₁, x₂, x₃ ein.", .3) +
-      M(`E: ${xv} = <span class="hl">${vec(p0)}</span> + ${vr} · ${vec(u0)} + ${vs} · ${vec(v0)} &nbsp; ⇒ &nbsp; ${np} = ${vec(p0)}`, 1.4, "box") +
-      M(`d = ${dotLn(n0, p0)} = ${dotSum(n0, p0)} = ${num(d0)}`, 3, "res") },
+      M(`E: ${xv} = <span class="hl">${vec(p0)}</span> + ${vr} · ${vec(u0)} + ${vs} · ${vec(v0)} &nbsp; ⇒ &nbsp; ${np} = ${vecX(p0)}`, 1.4, "box") +
+      M(xAssign(p0), 2) + M(`d = ${dotLnX(n0, p0)} = ${dotSum(n0, p0)} = ${num(d0)}`, 3, "res") },
     { eyebrow: "Schritt 6", title: "Ebenengleichung aufstellen", dur: 10000, html: () =>
       say("Setze d in den Ansatz ein. Fertig!", 0) + M(kf(n0, d0), .8, "res") +
       say("Kontrolle: Der Stützvektor erfüllt die Gleichung, denn genau so haben wir d berechnet.", 2) },
@@ -683,9 +691,9 @@ const APP = {
     /* Kreuzprodukt kleinschrittig: erst Lücken (Faktoren), dann ausrechnen */
     const crossSteps = (u, v, N) => [0, 1, 2].flatMap(j => { const [a, b] = PAIR[j], x = u[a] * v[b], y = u[b] * v[a];
       return [
-        { t: `n${SUB[j]}: Lücken ausfüllen`, say: "Grüne Linie: links oben · rechts unten. Rote Linie: links unten · rechts oben. Trage die vier Zahlen ein.",
-          m: `<div class="figrow">${schema(u, v, { pair: j, strike: true })}<div>${M(`n${SUB[j]} = <span class="k3">${B(u[a])} · ${B(v[b])}</span> − <span class="k1">${B(u[b])} · ${B(v[a])}</span>`)}</div></div>`,
-          tips: ["Schau auf die beiden Zeilen neben dem Pfeil. Zuerst die grüne Linie, dann die rote.", `Grün: ${num(u[a])} und ${num(v[b])}. &nbsp; Rot: ${num(u[b])} und ${num(v[a])}.`] },
+        { t: `n${SUB[j]}: Lücken ausfüllen`, say: "Grüne Linie: links oben · rechts unten. Rote Linie: links unten · rechts oben. Trage die vier Zahlen in die Klammern ein, auch das Minus.",
+          m: `<div class="figrow">${schema(u, v, { pair: j, strike: true })}<div>${M(`n${SUB[j]} = <span class="k3">(${B(u[a])})·(${B(v[b])})</span> − <span class="k1">(${B(u[b])})·(${B(v[a])})</span>`)}</div></div>`,
+          tips: ["Schau auf die beiden Zeilen neben dem Pfeil. Zuerst die grüne Linie, dann die rote. Negative Zahlen kommen in Klammern, z. B. (−2)·(−1).", `Grün: ${par(u[a])}·${par(v[b])}. &nbsp; Rot: ${par(u[b])}·${par(v[a])}.`] },
         { t: `n${SUB[j]}: ausrechnen`, say: "Rechne die beiden Produkte aus. Dann grün minus rot.",
           m: M(`n${SUB[j]} = <span class="k3">${par(u[a])}·${par(v[b])}</span> − <span class="k1">${par(u[b])}·${par(v[a])}</span> = ${B(x)} − ${B(y, { shown: par(y) })} = ${B(N[j])}`),
           tips: ["Minus mal Minus gibt Plus. Minus minus gibt plus: 2 − (−3) = 5.", `${par(u[a])}·${par(v[b])} = ${num(x)}, &nbsp; ${par(u[b])}·${par(v[a])} = ${num(y)}, &nbsp; ${num(x)} − ${par(y)} = ${num(N[j])}`] }]; });
@@ -693,7 +701,7 @@ const APP = {
       { t: "Normalenvektor aufschreiben", say: "Schreibe n₁, n₂, n₃ untereinander.", m: M(`${nn} = ${vecB(N)}`), tips: [`n₁ = ${num(N[0])}, n₂ = ${num(N[1])}, n₃ = ${num(N[2])}`] },
       { t: "Koordinatenform: Ansatz", say: "Die Zahlen von n kommen vor x₁, x₂, x₃. Rechts steht noch d.", m: M(`E: ${B(N[0])}x₁ + ${B(N[1])}x₂ + ${B(N[2])}x₃ = d`), tips: ["Oberste Zahl von n vor x₁, mittlere vor x₂, unterste vor x₃."] },
       { t: `${pn} einsetzen`, say: `Hier ist noch einmal der ${pn}. Setze ihn für x₁, x₂, x₃ ein, dann bekommst du d.`,
-        m: M(`${pv} = ${vec(p)}`, null, "res") + M(`d = ${dotLn(N, p) || "0"} = ${B(d)}`), tips: ["Negative Zahlen in Klammern.", dotSum(N, p) || "Alles 0, also d = 0."] },
+        m: M(`E: ${kfLX(N)} = d`, null, "box") + M(`${pv} = ${vecX(p)}`, null, "res") + M(xAssign(p)) + M(`d = ${dotLnX(N, p) || "0"} = ${B(d)}`), tips: ["Negative Zahlen in Klammern.", dotSum(N, p) || "Alles 0, also d = 0."] },
       { t: "Ebenengleichung aufstellen", say: "Schreibe die ganze Gleichung auf.", m: M(`E: ${B(N[0])}x₁ + ${B(N[1])}x₂ + ${B(N[2])}x₃ = ${B(d)}`),
         tips: [`Vorne die Zahlen von ${nn} = ${vec(N)}, rechts d = ${num(d)}.`] }];
     const okUV = (u, v, N) => u.filter(x => x).length >= 2 && v.filter(x => x).length >= 2 && N.some(x => x) && N.every(x => Math.abs(x) <= 15);
@@ -716,7 +724,7 @@ const APP = {
             tips: ["Zeile für Zeile rechnen: oben minus oben, Mitte minus Mitte, unten minus unten.", "Minus minus gibt plus: z. B. 2 − (−3) = 5."] },
           { t: "Parameterform", say: "Damit hast du die Parameterform.", m: M(pf(A, u, v), null, "box") },
           sche(u, v), ...crossSteps(u, v, N), ...tail(A, N, d, "Stützvektor (Punkt A)", `${np} = A`),
-          { t: "Probe mit B und C", say: "Setze B und C ein. Es muss auch d herauskommen.", m: M(`B: ${dotLn(N, Bp) || "0"} = ${dot3(N, Bp)} ✓`) + M(`C: ${dotLn(N, Cp) || "0"} = ${dot3(N, Cp)} ✓`) }],
+          { t: "Probe mit B und C", say: "Setze B und C ein. Es muss auch d herauskommen.", m: M(`B: ${dotLnX(N, Bp) || "0"} = ${dot3(N, Bp)} ✓`) + M(`C: ${dotLnX(N, Cp) || "0"} = ${dot3(N, Cp)} ✓`) }],
         done: M(kf(N, d)) };
     };
     return [genParam(false), genParam(true), genParam(false)];

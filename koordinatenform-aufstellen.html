@@ -568,6 +568,14 @@ const nCol = n => vec(n.map((x, i) => `<span class="${KC[i]}">${num(x)}</span>`)
 const dotLn = (n, P) => { const ix = [0, 1, 2].filter(i => n[i] !== 0); return ix.map((i, k) => (k ? " + " : "") + (k ? par(n[i]) : num(n[i])) + "·" + par(P[i])).join(""); };
 const dotSum = (n, P) => { const ix = [0, 1, 2].filter(i => n[i] !== 0); return ix.map((i, k) => { const x = n[i] * P[i]; return k ? (x < 0 ? " − " + (-x) : " + " + x) : num(x); }).join(""); };
 const nz3 = n => [0, 1, 2].filter(i => n[i] !== 0);
+/* Einsetzen farbig: x₁ rot, x₂ grün, x₃ orange – dieselbe Farbe im Punkt bzw. Stützvektor */
+const XS = i => `<span class="${KC[i]}">${XN[i]}</span>`;
+const kfLX = n => expr(n.map((c, i) => [c, XS(i)]));
+const kfX = (n, d, name = "E") => `<span>${name}: ${kfLX(n)} = ${d == null ? "d" : num(d)}</span>`;
+const vecX = P => vec(P.map((x, i) => `<span class="${KC[i]}">${num(x)}</span>`));
+const ptX = (name, P) => `<span class="pt">${name}(${P.map((x, i) => `<span class="${KC[i]}">${num(x)}</span>`).join(" | ")})</span>`;
+const xAssign = P => `<span>${P.map((x, i) => `<span class="${KC[i]}">${XN[i]} = ${num(x)}</span>`).join(" &nbsp;&nbsp; ")}</span>`;
+const dotLnX = (n, P) => { const ix = [0, 1, 2].filter(i => n[i] !== 0); return ix.map((i, k) => (k ? " + " : "") + (k ? par(n[i]) : num(n[i])) + "·" + `<span class="${KC[i]}">${par(P[i])}</span>`).join(""); };
 /* rechter Winkel als echtes Quadrat im Raum: Ecke c, Richtungen a und b (werden auf Länge k gebracht) */
 const rq = (f, c, a, b, o = {}) => { const k = o.k || .5, ua = mul(k / len3(a), a), ub = mul(k / len3(b), b);
   return f.path([add(c, ua), add(add(c, ua), ub), add(c, ub)], { col: o.col || COL.ink, w: 1.6, d: o.d }); };
@@ -599,9 +607,9 @@ const APP = {
       M(`${nn} = ${nCol(n0)} &nbsp; ⇒ &nbsp; ${kfCol(n0, null, true)}`, 1.4, "box") +
       say("Statt −1x₁ schreibt man kurz −x₁:", 2.8) + M(kfCol(n0, null), 3.6, "res") },
     { eyebrow: "Schritt 2", title: "d berechnen", dur: 14000, html: () =>
-      M(`E: ${kfL(n0)} = d`, null, "box") +
+      M(`E: ${kfLX(n0)} = d &nbsp; und &nbsp; ${ptX("P", P0)}`, null, "box") +
       say("P liegt in der Ebene. Also muss die Punktprobe mit P stimmen. Setze P ein: Was herauskommt, ist d.", .3) +
-      M(`d = ${dotLn(n0, P0)}`, 1.8, "box") + M(`= ${dotSum(n0, P0)}`, 3, "box") + M(`= ${d0}`, 4.2, "res") },
+      M(xAssign(P0), 1.2) + M(`d = ${dotLnX(n0, P0)}`, 1.8, "box") + M(`= ${dotSum(n0, P0)}`, 3, "box") + M(`= ${d0}`, 4.2, "res") },
     { eyebrow: "Schritt 3", title: "Gleichung aufschreiben", dur: 11000, html: () =>
       say("Setze d = 7 in den Ansatz ein. Fertig!", 0) + M(kf(n0, d0), .8, "res") + fig({ P: null, n: null, E: null }) +
       rule("Merksatz", `d = „Normalenvektor mal Punkt“`, 2) },
@@ -620,7 +628,7 @@ const APP = {
     let flip = Math.random() < .5;
     const ansatz = n => ({ t: "Ansatz", say: `Schreibe die Zahlen von ${nn} vor x₁, x₂, x₃. Rechts steht d.`,
       m: M(`E: ${B(n[0])}x₁ + ${B(n[1])}x₂ + ${B(n[2])}x₃ = d`), tips: ["Die Zahlen von oben nach unten: erste vor x₁, zweite vor x₂, dritte vor x₃.", `${num(n[0])}, ${num(n[1])}, ${num(n[2])}`] });
-    const dStep = (n, P) => ({ t: "d berechnen", say: "Setze die Koordinaten von P ein und rechne aus.", m: M(`d = ${dotLn(n, P)} = ${B(dot3(n, P))}`),
+    const dStep = (n, P) => ({ t: "d berechnen", say: "Setze die Koordinaten von P ein und rechne aus.", m: M(grp(`E: ${kfLX(n)} = d`, ptX("P", P))) + M(xAssign(P)) + M(`d = ${dotLnX(n, P)} = ${B(dot3(n, P))}`),
       tips: ["Negative Zahlen in Klammern. Minus mal Minus gibt Plus.", `${dotSum(n, P)}`] });
     const fin = (n, d) => ({ t: "Gleichung aufschreiben", say: "Setze d in den Ansatz ein.", m: M(kf(n, d), null, "res") });
     const mk = zero => () => {
