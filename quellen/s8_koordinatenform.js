@@ -58,15 +58,6 @@ const APP = {
         step(2, `d = ${n.map((c, i) => (i ? " + " : "") + c + "·" + par(P[i])).join("")} = 6 + 0 + 1 = 7`, 2.2) +
         step(3, kf(n, 7), 3.6, "res") +
         say("0·x₂ fällt weg, deshalb fehlt x₂. Statt 1x₃ schreibt man x₃.", 4.8); } },
-    { eyebrow: "Beispiel 2", title: "Aufstellen und Punktprobe", dur: 16000, html: () => {
-      const n = [2, 1, -2], P = [1, 2, -4], Q = [-2, 4, -6];
-      return M(grp(given(n, P), `Liegt ${pt("Q", Q)} in E?`), 0, "box") +
-        step(1, `Ansatz: &nbsp; E: ${kfL(n)} = d`, .8) +
-        step(2, `d = ${dotLn(n, P)} = ${dotSum(n, P)} = 12`, 2) +
-        step(3, kf(n, 12), 3.2, "res") +
-        say("Jetzt die Punktprobe mit Q: einsetzen und mit d = 12 vergleichen.", 4.4) +
-        M(`${dotLn(n, Q)} = ${dotSum(n, Q)} = 12 &nbsp; → &nbsp; 12 = 12`, 5.4, "box") +
-        verdict("ok", "<b>Q liegt in E.</b>", 6.6); } },
     { eyebrow: "Zusammenfassung", title: "Koordinatenform in 3 Schritten", dur: 12000, html: () =>
       rule("So gehst du vor", `<ol><li><b>Ansatz:</b> Zahlen von ${nn} vor x₁, x₂, x₃ schreiben, rechts steht d.</li><li><b>d berechnen:</b> Koordinaten von P einsetzen und ausrechnen.</li><li><b>Ergebnis:</b> Gleichung mit der Zahl d aufschreiben.</li></ol>`, 0) +
       rule("Merksatz", `d = „Normalenvektor mal Punkt“. Eine 0 in ${nn} ⇒ dieses x fällt weg.`, 1.2) }
@@ -85,16 +76,6 @@ const APP = {
       return { title: "Koordinatenform aufstellen", q: `Bestimme eine Koordinatengleichung der Ebene E.<div class="m">${given(n, P)}</div>`,
         steps: [ansatz(n), dStep(n, P), fin(n, d)], done: M(kf(n, d)) };
     };
-    const genC = () => {
-      const on = (flip = !flip), n = [nz(-4, 4), nz(-4, 4), nz(-4, 4)], P = [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)], d = dot3(n, P);
-      const Q = add(P, cross(n, [rnd(-1, 1), rnd(-1, 1), nz(-1, 1)])); if (!on) Q[rnd(0, 2)] += nz(-2, 2);
-      ensure(Math.abs(d) <= 25 && Q.every(x => Math.abs(x) <= 9) && (dot3(n, Q) === d) === on && Q.some((x, i) => x !== P[i]));
-      return { title: "Aufstellen und Punktprobe", q: `Bestimme eine Koordinatengleichung von E. Liegt ${pt("Q", Q)} in E?<div class="m">${given(n, P)}</div>`,
-        steps: [ansatz(n), dStep(n, P), fin(n, d),
-          { t: "Punktprobe mit Q", say: "Setze Q ein und rechne aus.", m: M(`${dotLn(n, Q)} = ${B(dot3(n, Q))}`), tips: ["Negative Zahlen in Klammern.", dotSum(n, Q)] },
-          { t: "Vergleichen mit d", say: `Kommt d = ${num(d)} heraus?`, choice: { opts: ["Ja ⇒ Q liegt in E", "Nein ⇒ Q liegt nicht in E"], ans: on ? 0 : 1, cls: on ? "ok" : "no" } }],
-        done: M(`${kf(n, d)}, &nbsp; ${on ? "Q liegt in E." : "Q liegt nicht in E."}`) };
-    };
-    return [mk(false), mk(true), genC];
+    return [mk(false), mk(true), mk(false)];
   })()
 };

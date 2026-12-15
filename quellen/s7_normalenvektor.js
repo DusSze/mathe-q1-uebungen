@@ -1,4 +1,4 @@
-/* 7) Normalenvektor: was er ist, aus der Koordinatenform ablesen, Punktprobe */
+/* 7) Normalenvektor: was er ist und wie man ihn aus der Koordinatenform abliest */
 /* --- gemeinsam: Koordinatenform, Normalenvektor (wird in jede Seite kopiert) --- */
 const XN = ["x₁", "x₂", "x₃"], KC = ["k1", "k3", "ka"];
 const nn = arw("n");
@@ -60,28 +60,8 @@ const APP = {
       `<div class="cards4"><div class="ani" style="--d:.6s"><b>1 · Steht nur x, ist die Zahl 1</b>${MC(`E: x₁ − 2x₂ + 3x₃ = 0`)}${MC(`${nn} = ${vec([1, -2, 3])}`)}</div>` +
       `<div class="ani" style="--d:2.2s"><b>2 · Das Minus gehört zur Zahl</b>${MC(`E: 2x₁ + 2x₂ − x₃ = 6`)}${MC(`${nn} = ${vec([2, 2, -1])}`)}</div>` +
       `<div class="ani" style="--d:3.8s"><b>3 · Fehlt ein x, ist die Zahl 0</b>${MC(`E: 4x₂ − 5x₃ = 11`)}${MC(`${nn} = ${vec([0, 4, -5])}`)}</div></div>` },
-    { eyebrow: "Schritt 5", title: "Punktprobe: Liegt P in E?", dur: 14000, html: () =>
-      M(grp(kf(n0, d0), pt("P", P0)), 0, "box") +
-      step(1, `Einsetzen: &nbsp; ${dotLn(n0, P0)}`, .8) +
-      step(2, `Ausrechnen: &nbsp; = ${dotSum(n0, P0)} = 12`, 2) +
-      step(3, `Vergleichen mit d: &nbsp; 12 = 12`, 3.2) +
-      verdict("ok", "Es kommt genau d heraus. <b>P liegt in E.</b>", 4.2) + fig({ P: 5 }) },
-    { eyebrow: "Gegenbeispiel", title: "Liegt Q in E?", dur: 14000, html: () =>
-      M(grp(kf(n0, d0), pt("Q", Q0)), 0, "box") +
-      step(1, `Einsetzen: &nbsp; ${dotLn(n0, Q0)}`, .8) +
-      step(2, `Ausrechnen: &nbsp; = ${dotSum(n0, Q0)} = 16`, 2) +
-      step(3, `Vergleichen mit d: &nbsp; 16 ≠ 12`, 3.2) +
-      verdict("no", "Es kommt nicht d heraus. <b>Q liegt nicht in E.</b>", 4.2) +
-      fig({ P: null, Q: 5 }) + say("Im Bild siehst du: Q liegt eine Einheit über P, also über der Ebene.", 6) },
-    { eyebrow: "Achtung", title: "Negative Zahlen in Klammern", dur: 13000, html: () => {
-      const n = [1, -2, 3], D = [-7, 1, 3];
-      return M(grp(kf(n, 0), pt("D", D)), 0, "box") +
-        say("Schreibe beim Einsetzen jede negative Zahl in Klammern. Dann gehen keine Minuszeichen verloren.", .8) +
-        step(1, `Einsetzen: &nbsp; ${dotLn(n, D)}`, 2) + step(2, `Ausrechnen: &nbsp; = ${dotSum(n, D)} = 0`, 3.2) +
-        verdict("ok", "0 = 0. <b>D liegt in E.</b>", 4.4); } },
-    { eyebrow: "Zusammenfassung", title: "Normalenvektor und Punktprobe", dur: 12000, html: () =>
-      rule("Normalenvektor ablesen", `<ul><li>${nn} steht senkrecht auf der Ebene.</li><li>Die Zahlen vor x₁, x₂, x₃ bilden ${nn}.</li><li>Nur x ⇒ 1. &nbsp; Minus gehört zur Zahl. &nbsp; Kein x ⇒ 0.</li></ul>`, 0) +
-      rule("Punktprobe", `<ol><li>Koordinaten des Punktes für x₁, x₂, x₃ einsetzen.</li><li>Ausrechnen.</li><li>Kommt d heraus ⇒ Punkt liegt in E. Sonst ⇒ liegt nicht in E.</li></ol>`, 1.2) }
+    { eyebrow: "Zusammenfassung", title: "Normalenvektor ablesen", dur: 11000, html: () =>
+      rule("Merke", `<ul><li>${nn} steht senkrecht auf der Ebene.</li><li>Die Zahlen vor x₁, x₂, x₃ bilden ${nn}.</li><li>Nur x ⇒ 1. &nbsp; Minus gehört zur Zahl. &nbsp; Kein x ⇒ 0.</li></ul>`, 0) }
   ],
   exercises: (() => {
     let flip = Math.random() < .5;
@@ -100,21 +80,25 @@ const APP = {
           tips: ["Nur x ⇒ 1. Das Minus gehört zur Zahl. Fehlt ein x ⇒ 0.", `Vor x₁ steht ${num(n[0])}, vor x₂ steht ${num(n[1])}, vor x₃ steht ${num(n[2])}.`] }],
         done: M(`${nn} = ${vec(n)}`) };
     };
-    const genB = () => {
-      const on = (flip = !flip), Pn = pick(["P", "Q", "R", "S"]);
-      const n = [nz(-5, 5), nz(-5, 5), nz(-5, 5)], P = [rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)];
-      const d = dot3(n, P) + (on ? 0 : nz(-4, 4)); ensure(Math.abs(d) <= 30 && P.some(x => x < 0));
-      return { title: `Liegt ${Pn} in E?`, q: `Prüfe, ob der Punkt ${pt(Pn, P)} in der Ebene E liegt.<div class="m">${kf(n, d)}</div>`,
-        steps: probe(n, d, Pn, P, on), done: M(on ? `${Pn} liegt in E.` : `${Pn} liegt nicht in E.`) };
+    const genA2 = () => {
+      const n = [nz(-6, 6), nz(-6, 6), nz(-6, 6)]; n[rnd(0, 2)] = 0; if (Math.random() < .5) n[pick([0, 1, 2].filter(i => n[i]))] = pick([1, -1]);
+      const d = rnd(-12, 12); ensure(n.filter(x => x).length >= 2);
+      return { title: "Normalenvektor ablesen (ein x fehlt)", q: `Gib einen Normalenvektor der Ebene E an.<div class="m">${kf(n, d)}</div>`,
+        steps: [{ t: "Welches x fehlt?", say: "Ein x kommt in der Gleichung nicht vor. Dort steht im Normalenvektor eine 0.", m: M(`${nn} = ${vecB(n)}`),
+          tips: ["Fehlt ein x ⇒ 0. Nur x ⇒ 1. Das Minus gehört zur Zahl.", `Vor x₁ steht ${num(n[0])}, vor x₂ steht ${num(n[1])}, vor x₃ steht ${num(n[2])}.`] }],
+        done: M(`${nn} = ${vec(n)}`) };
     };
-    const genC = () => {
-      const on = (flip = !flip), n = trapN(), P = [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)];
-      const d = dot3(n, P) + (on ? 0 : nz(-3, 3)); ensure(Math.abs(d) <= 25 && n.filter(x => x).length >= 2);
-      return { title: "Normalenvektor und Punktprobe", q: `Gegeben ist die Ebene E und der Punkt ${pt("P", P)}.<div class="m">${kf(n, d)}</div>a) Gib einen Normalenvektor an. &nbsp; b) Liegt P in E?`,
-        steps: [{ t: "a) Normalenvektor ablesen", say: "Schreibe die Zahlen vor x₁, x₂, x₃ untereinander.", m: M(`${nn} = ${vecB(n)}`),
-          tips: ["Nur x ⇒ 1. Das Minus gehört zur Zahl. Fehlt ein x ⇒ 0."] }, ...probe(n, d, "P", P, on)],
-        done: M(`${nn} = ${vec(n)}, &nbsp; ${on ? "P liegt in E." : "P liegt nicht in E."}`) };
+    const genA3 = () => {
+      const n = [nz(-5, 5), nz(-5, 5), nz(-5, 5)], d = rnd(-12, 12);
+      const w1 = n.map((x, i) => i === 1 ? -x : x), w2 = [n[1], n[0], n[2]];
+      ensure(n[0] !== n[1]);
+      const opts = shuffle([0, 1, 2]), eqs = [n, w1, w2];
+      return { title: "Welche Ebene passt?", q: `Welche Ebene hat den Normalenvektor ${nn} = ${vec(n)}?`,
+        steps: [{ t: "Vergleiche die Zahlen vor x₁, x₂, x₃", say: "Die Zahlen vor x₁, x₂, x₃ müssen genau die Zahlen von n sein, mit Vorzeichen.",
+          choice: { opts: opts.map(k => kf(eqs[k], d)), ans: opts.indexOf(0), cls: "ok", why: "Vergleiche jede Zahl mit n, auch das Vorzeichen." },
+          tips: [`Vor x₁ muss ${num(n[0])} stehen, vor x₂ ${num(n[1])}, vor x₃ ${num(n[2])}.`] }],
+        done: M(kf(n, d)) };
     };
-    return [genA, genB, genC];
+    return [genA, genA2, genA3];
   })()
 };

@@ -651,32 +651,51 @@ const APP = {
       M(pf(A0, uA, vA), null, "box") +
       `<div class="figrow">${schema(uA, vA, { rep: .8, strike: 1.8 })}<div>${say(`${nu} und ${nv} nebeneinander mit ×, darunter beide noch einmal. Dann die oberste und die unterste Zeile streichen.`, .2)}</div></div>` },
     nStep(uA, vA, 0, "Schritt 3 · Kreuzprodukt"), nStep(uA, vA, 1, "Schritt 3 · Kreuzprodukt"), nStep(uA, vA, 2, "Schritt 3 · Kreuzprodukt"),
-    { eyebrow: "Schritt 4 bis 6", title: "d, Gleichung und Probe", dur: 15000, html: () =>
-      M(grp(`${nn} = ${vec(nA)}`, `${np} = A = ${vec(A0)}`), null, "box") +
-      step(4, `d = ${dotLn(nA, A0)} = ${dotSum(nA, A0)} = ${dA}`, .6) +
-      step(5, kf(nA, dA), 1.8, "res") +
-      step(6, `Probe B: &nbsp; ${dotLn(nA, B0)} = ${dot3(nA, B0)} ✓`, 3) + M(`Probe C: &nbsp; ${dotLn(nA, C0)} = ${dot3(nA, C0)} ✓`, 3.6) +
-      say("B und C geben auch d. Die Gleichung stimmt.", 4.4) },
+    { eyebrow: "Schritt 4", title: "Normalenvektor in die Koordinatenform", dur: 11000, html: () =>
+      M(`${nn} = ${nCol(nA)}`, null, "res") +
+      say("Die Zahlen von n kommen vor x₁, x₂ und x₃. Rechts steht d, das kennen wir noch nicht.", .4) +
+      M(kfCol(nA, null), 1.6, "box") },
+    { eyebrow: "Schritt 5", title: "Stützvektor einsetzen", dur: 12000, html: () =>
+      M(`E: ${kfL(nA)} = d`, null, "box") +
+      say("Der Stützvektor ist der Punkt A. Ihn setzen wir für x₁, x₂, x₃ ein.", .3) +
+      M(`${np} = A = ${vec(A0)}`, 1.3, "box") +
+      M(`d = ${dotLn(nA, A0)} = ${dotSum(nA, A0)} = ${dA}`, 2.6, "res") },
+    { eyebrow: "Schritt 6", title: "Ebenengleichung aufstellen", dur: 9000, html: () =>
+      say("Setze d in den Ansatz ein.", 0) + M(kf(nA, dA), .8, "res") },
+    { eyebrow: "Schritt 7", title: "Probe mit B und C", dur: 12000, html: () =>
+      M(kf(nA, dA), null, "box") +
+      M(`B: &nbsp; ${dotLn(nA, B0)} = ${dot3(nA, B0)} ✓`, .6) + M(`C: &nbsp; ${dotLn(nA, C0)} = ${dot3(nA, C0)} ✓`, 1.6) +
+      say("B und C geben auch d. Die Gleichung stimmt.", 2.8) },
     { eyebrow: "Zusammenfassung", title: "Ebene aus drei Punkten", dur: 13000, html: () =>
       rule("So gehst du vor", `<ol><li>Stützvektor: ${np} = A.</li><li>Spannvektoren: ${nu} = B − A, &nbsp; ${nv} = C − A. Jetzt hast du die Parameterform.</li><li>${nn} = ${nu} × ${nv} mit der Eselsbrücke: nebeneinander, darunter noch einmal, oberste und unterste Zeile streichen, über Kreuz mal, dann minus.</li><li>d = ${nn} · ${np}.</li><li>n₁x₁ + n₂x₂ + n₃x₃ = d aufschreiben.</li><li>Probe: B und C einsetzen, es muss auch d herauskommen.</li></ol>`, 0) +
       say("Du darfst die Gleichung mit (−1) malnehmen oder durch eine Zahl teilen. Die Ebene bleibt dieselbe.", 1.4) }
   ],
   exercises: (() => {
-    const crossSteps = (u, v, N) => [0, 1, 2].map(j => { const [a, b] = PAIR[j];
-      return { t: `n${SUB[j]} berechnen`, say: "Über Kreuz mal, dann minus: grün mal grün, minus rot mal rot.",
-        m: `<div class="figrow">${schema(u, v, { pair: j, strike: true })}<div>${M(`${nLine(u, v, j)} = ${B(N[j])}`)}</div></div>`,
-        tips: ["Negative Zahlen in Klammern. Minus minus gibt plus.", `${par(u[a])}·${par(v[b])} = ${num(u[a] * v[b])} &nbsp; und &nbsp; ${par(u[b])}·${par(v[a])} = ${num(u[b] * v[a])}`] }; });
-    const tail = (p, N, d, pn) => [
-      { t: "d berechnen", say: `d = Normalenvektor mal ${pn}.`, m: M(`d = ${dotLn(N, p)} = ${B(d)}`), tips: ["Negative Zahlen in Klammern.", dotSum(N, p) || "0"] },
-      { t: "Gleichung aufschreiben", say: "Zahlen von n vor die x, rechts d.", m: M(kf(N, d), null, "res") }];
+    /* Kreuzprodukt kleinschrittig: erst Lücken (Faktoren), dann ausrechnen */
+    const crossSteps = (u, v, N) => [0, 1, 2].flatMap(j => { const [a, b] = PAIR[j], x = u[a] * v[b], y = u[b] * v[a];
+      return [
+        { t: `n${SUB[j]}: Lücken ausfüllen`, say: "Grüne Linie: links oben · rechts unten. Rote Linie: links unten · rechts oben. Trage die vier Zahlen ein.",
+          m: `<div class="figrow">${schema(u, v, { pair: j, strike: true })}<div>${M(`n${SUB[j]} = <span class="k3">${B(u[a])} · ${B(v[b])}</span> − <span class="k1">${B(u[b])} · ${B(v[a])}</span>`)}</div></div>`,
+          tips: ["Schau auf die beiden Zeilen neben dem Pfeil. Zuerst die grüne Linie, dann die rote.", `Grün: ${num(u[a])} und ${num(v[b])}. &nbsp; Rot: ${num(u[b])} und ${num(v[a])}.`] },
+        { t: `n${SUB[j]}: ausrechnen`, say: "Rechne die beiden Produkte aus. Dann grün minus rot.",
+          m: M(`n${SUB[j]} = <span class="k3">${par(u[a])}·${par(v[b])}</span> − <span class="k1">${par(u[b])}·${par(v[a])}</span> = ${B(x)} − ${B(y, { shown: par(y) })} = ${B(N[j])}`),
+          tips: ["Minus mal Minus gibt Plus. Minus minus gibt plus: 2 − (−3) = 5.", `${par(u[a])}·${par(v[b])} = ${num(x)}, &nbsp; ${par(u[b])}·${par(v[a])} = ${num(y)}, &nbsp; ${num(x)} − ${par(y)} = ${num(N[j])}`] }]; });
+    const tail = (p, N, d, pn, pv) => [
+      { t: "Normalenvektor aufschreiben", say: "Schreibe n₁, n₂, n₃ untereinander.", m: M(`${nn} = ${vecB(N)}`), tips: [`n₁ = ${num(N[0])}, n₂ = ${num(N[1])}, n₃ = ${num(N[2])}`] },
+      { t: "Koordinatenform: Ansatz", say: "Die Zahlen von n kommen vor x₁, x₂, x₃. Rechts steht noch d.", m: M(`E: ${B(N[0])}x₁ + ${B(N[1])}x₂ + ${B(N[2])}x₃ = d`), tips: ["Oberste Zahl von n vor x₁, mittlere vor x₂, unterste vor x₃."] },
+      { t: `${pn} einsetzen`, say: `Hier ist noch einmal der ${pn}. Setze ihn für x₁, x₂, x₃ ein, dann bekommst du d.`,
+        m: M(`${pv} = ${vec(p)}`, null, "res") + M(`d = ${dotLn(N, p) || "0"} = ${B(d)}`), tips: ["Negative Zahlen in Klammern.", dotSum(N, p) || "Alles 0, also d = 0."] },
+      { t: "Ebenengleichung aufstellen", say: "Schreibe die ganze Gleichung auf.", m: M(`E: ${B(N[0])}x₁ + ${B(N[1])}x₂ + ${B(N[2])}x₃ = ${B(d)}`),
+        tips: [`Vorne die Zahlen von ${nn} = ${vec(N)}, rechts d = ${num(d)}.`] }];
     const okUV = (u, v, N) => u.filter(x => x).length >= 2 && v.filter(x => x).length >= 2 && N.some(x => x) && N.every(x => Math.abs(x) <= 15);
+    const sche = (u, v) => ({ t: "Eselsbrücke aufschreiben", say: `${nu} und ${nv} nebeneinander mit ×, darunter beide noch einmal. Oberste und unterste Zeile streichen.`, m: `<div class="figrow">${schema(u, v, { strike: true })}<div></div></div>` });
     const genParam = origin => () => {
       const p = origin ? [0, 0, 0] : [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)];
       const u = [rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)], v = [rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)], N = cross(u, v), d = dot3(N, p);
       ensure(okUV(u, v, N) && Math.abs(d) <= 40);
       return { title: "Parameterform → Koordinatenform", q: `Bestimme eine Gleichung der Ebene E in Koordinatenform.<div class="m">${pf(p, u, v)}</div>`,
-        steps: [{ t: "Ablesen und Eselsbrücke", say: `${nu} und ${nv} nebeneinander, darunter noch einmal, oberste und unterste Zeile streichen.`, m: `<div class="figrow">${schema(u, v, { strike: true })}<div>${M(grp(`${np} = ${vec(p)}`, `${nu} = ${vec(u)}`, `${nv} = ${vec(v)}`))}</div></div>` },
-          ...crossSteps(u, v, N), ...tail(p, N, d, "Stützvektor")], done: M(kf(N, d)) };
+        steps: [{ t: "Stützvektor und Spannvektoren ablesen", say: "Vorne steht der Stützvektor, hinter r und s stehen die Spannvektoren.", m: M(grp(`${np} = ${vecB(p)}`, `${nu} = ${vecB(u)}`, `${nv} = ${vecB(v)}`)), tips: ["p steht ohne r und s. u steht hinter r, v hinter s."] },
+          sche(u, v), ...crossSteps(u, v, N), ...tail(p, N, d, "Stützvektor", np)], done: M(kf(N, d)) };
     };
     const gen3P = () => {
       const A = [rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)], u = [rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)], v = [rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)];
@@ -684,11 +703,11 @@ const APP = {
       ensure(okUV(u, v, N) && Math.abs(d) <= 40 && [...Bp, ...Cp].every(x => Math.abs(x) <= 6));
       return { title: "Ebene aus drei Punkten", q: `Die Punkte ${pt("A", A)}, ${pt("B", Bp)} und ${pt("C", Cp)} legen eine Ebene E fest. Bestimme eine Koordinatengleichung von E.`,
         steps: [
-          { t: "Spannvektoren u = B − A und v = C − A", say: "Ziehe von B und von C jeweils A ab.", m: M(grp(`${nu} = ${vec(Bp)} − ${vec(A)} = ${vecB(u)}`, `${nv} = ${vec(Cp)} − ${vec(A)} = ${vecB(v)}`)),
+          { t: "Spannvektoren u = B − A und v = C − A", say: "Ziehe von B und von C jeweils A ab. Der Stützvektor ist A.", m: M(grp(`${nu} = ${vec(Bp)} − ${vec(A)} = ${vecB(u)}`)) + M(grp(`${nv} = ${vec(Cp)} − ${vec(A)} = ${vecB(v)}`)),
             tips: ["Zeile für Zeile rechnen: oben minus oben, Mitte minus Mitte, unten minus unten.", "Minus minus gibt plus: z. B. 2 − (−3) = 5."] },
-          { t: "Eselsbrücke aufschreiben", say: `${np} = A. Dann ${nu} und ${nv} nebeneinander, darunter noch einmal, oberste und unterste Zeile streichen.`, m: `<div class="figrow">${schema(u, v, { strike: true })}<div>${M(pf(A, u, v))}</div></div>` },
-          ...crossSteps(u, v, N), ...tail(A, N, d, "Stützpunkt A"),
-          { t: "Probe mit B und C", say: "Setze B und C ein. Es muss auch d herauskommen.", m: M(`B: ${dotLn(N, Bp)} = ${dot3(N, Bp)} ✓ &nbsp;&nbsp; C: ${dotLn(N, Cp)} = ${dot3(N, Cp)} ✓`) }],
+          { t: "Parameterform", say: "Damit hast du die Parameterform.", m: M(pf(A, u, v), null, "box") },
+          sche(u, v), ...crossSteps(u, v, N), ...tail(A, N, d, "Stützvektor (Punkt A)", `${np} = A`),
+          { t: "Probe mit B und C", say: "Setze B und C ein. Es muss auch d herauskommen.", m: M(`B: ${dotLn(N, Bp) || "0"} = ${dot3(N, Bp)} ✓`) + M(`C: ${dotLn(N, Cp) || "0"} = ${dot3(N, Cp)} ✓`) }],
         done: M(kf(N, d)) };
     };
     return [gen3P, gen3P, gen3P];
