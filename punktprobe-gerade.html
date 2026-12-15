@@ -552,10 +552,10 @@ function startApp(APP) {
 const NICE = [[1, 2, 2, 3], [2, 3, 6, 7], [1, 4, 8, 9], [4, 4, 7, 9], [2, 6, 9, 11], [6, 6, 7, 11], [3, 4, 12, 13], [0, 3, 4, 5], [0, 6, 8, 10], [2, 4, 4, 6], [3, 6, 6, 9], [0, 5, 12, 13], [2, 2, 1, 3], [1, 2, 2, 3], [4, 4, 2, 6], [6, 3, 2, 7]];
 const niceVec = (max = 12) => tryGen(() => { const t = pick(NICE); const v = shuffle(t.slice(0, 3)).map(x => x * pick([1, -1])); ensure(v.every(x => Math.abs(x) <= max)); return { v, L: t[3] }; });
 
-/* 5) Punktprobe Punkt – Gerade: Gleichsetzen, LGS mit t, jede Zeile nach t auflösen, vergleichen */
+/* 5) Punktprobe Punkt – Gerade: Gleichsetzen, LGS mit t, t aus einer Zeile berechnen, in alle anderen Zeilen einsetzen */
 const np = arw("p"), nu = arw("u");
 const L3 = ["I", "II", "III"];
-const gEq = (p, u) => `g: ${xv} = ${vec(p)} + ${vt} · ${vec(u)}`;
+const gEq = (p, u) => `g: ${xv} = ${vec(p, "ka")} + ${vt} · ${vec(u, "k2")}`;
 /* LGS-Blöcke der Punktprobe; d = Verzögerung der Zeilen, od = Verzögerung der Umformungen (null = statisch, false = ohne Umformung) */
 function pp(p, u, R) {
   const c = R.map((x, i) => x - p[i]), ts = c.map((x, i) => u[i] === 0 ? null : rat(x, u[i]));
@@ -573,44 +573,63 @@ const fig = (o = {}) => {
   if (o.C) f.point(C0, "C", { col: COL.r, d: o.dC });
   return f.svg();
 };
-const vecEq = (p, u, R) => `${vec(p)} + ${vt} · ${vec(u)} = ${vec(R)}`;
+const vecEq = (p, u, R) => `${vec(p, "ka")} + ${vt} · ${vec(u, "k2")} = ${vec(R, "kg")}`;
+/* Punktprobe Punkt – Gerade: Parameter aus EINER Zeile bestimmen, dann in ALLE anderen Zeilen einsetzen und prüfen
+   p + par·u = R; V = Parameter (vt oder vr); colR = Klasse für R */
+function ppOne(p, u, R, V, colR = "") {
+  const j = [0, 1, 2].find(i => u[i] !== 0), c = R.map((x, i) => x - p[i]), t0 = rat(c[j], u[j]), tT = t0[1] === 1 ? par(t0[0]) : `(${fr(t0)})`;
+  const oth = [0, 1, 2].filter(i => i !== j);
+  const val = i => rat(p[i] * t0[1] + u[i] * t0[0], t0[1]), ok = i => { const q = val(i); return q[0] === R[i] * q[1]; };
+  const Rc = i => colR ? `<span class="${colR}">${num(R[i])}</span>` : num(R[i]);
+  const lhsC = i => !colR ? expr([[p[i], ""], [u[i], V]]) : u[i] === 0 ? `<span class="ka">${num(p[i])}</span>` : p[i] === 0 ? `<span class="k2">${term(u[i], V, true)}</span>` :
+    `<span class="ka">${num(p[i])}</span> ${u[i] < 0 ? "−" : "+"} <span class="k2">${term(Math.abs(u[i]), V, true)}</span>`;
+  const raw = i => ({ l: L3[i], lhs: lhsC(i), rhs: Rc(i) });
+  return { j, t0, tT, oth, same: oth.every(ok), ok, val,
+    b1: (d) => lgs([0, 1, 2].map(i => Object.assign(raw(i), { d }))),
+    bJ: (d, bx) => { const rows = [Object.assign(raw(j), { op: p[j] ? opAdd(-p[j]) : (u[j] !== 1 ? ": " + par(u[j]) : ""), opd: d })];
+      if (p[j]) rows.push({ l: "⇔", lhs: term(u[j], V, true), rhs: num(c[j]), op: u[j] !== 1 ? ": " + par(u[j]) : "", opd: d, cls: "chg" });
+      if (u[j] !== 1) rows.push({ l: "⇔", lhs: V, rhs: bx ? B(t0[0] / t0[1], { shown: fr(t0) }) : fr(t0), cls: "fin" });
+      else rows[rows.length - 1].cls = "fin";
+      return lgs(rows.map(r => Object.assign({ d }, r)), { head: `Aus Zeile ${L3[j]}:`, d }); },
+    bIns: (d, d2, bx) => lgs(oth.flatMap(i => { const q = val(i);
+      return [{ l: L3[i], lhs: colR ? (p[i] ? `<span class="ka">${num(p[i])}</span> + ` : "") + `<span class="k2">${par(u[i])}</span> · ` + tT : (p[i] ? num(p[i]) + " + " : "") + par(u[i]) + " · " + tT, rhs: Rc(i), d },
+        { l: "⇔", lhs: bx ? B(q[0] / q[1], { shown: fr(q) }) : fr(q), rhs: Rc(i), eq: bx ? "=?" : ok(i) ? "=" : "≠", cls: bx ? "" : ok(i) ? "fin" : "chg", d: d2 }]; }),
+      { head: `Setze ${V} = ${fr(t0)} in ${oth.map(i => L3[i]).join(" und ")} ein:`, d }) };
+}
 const APP = {
   key: "punktprobe-gerade",
   steps: [
     { eyebrow: "Einstieg", title: "Liegt der Punkt auf der Geraden?", dur: 10000, html: () =>
-      M(grp(gEq(p0, u0), pt("R", R0)), 0, "box") + fig({ C: true, dR: .8, dC: 1.4 }) +
+      M(grp(gEq(p0, u0), `<span class="kg">${pt("R", R0)}</span>`), 0, "box") + fig({ C: true, dR: .8, dC: 1.4 }) +
       say("Im Bild sieht man es nicht sicher: Ein Punkt kann vor oder hinter der Geraden liegen. Deshalb rechnen wir.", 2.2) },
     { eyebrow: "Schritt 1", title: "Gleichsetzen", dur: 10000, html: () =>
       say(`R liegt auf g, wenn es eine Zahl ${vt} gibt, mit der die Geradengleichung genau den Punkt R ergibt.`, 0) +
       say("Setze die Gleichung von g mit dem Ortsvektor von R gleich.", 1.2) +
       M(vecEq(p0, u0, R0), 2.2, "box") },
     { eyebrow: "Schritt 2", title: "LGS aufstellen", dur: 11000, html: () => {
-      const s = pp(p0, u0, R0);
-      return M(vecEq(p0, u0, R0), null, "box") + say("Schreibe die Vektorgleichung Zeile für Zeile als LGS auf.", .3) + sheet(s.b1(1.2, false)) +
-        say(`Zeile I: obere Zahlen, Zeile II: mittlere Zahlen, Zeile III: untere Zahlen. Steht vorne eine 0, fällt sie weg.`, 2.4); } },
-    { eyebrow: "Schritt 3", title: "Ordnen: Zahlen nach rechts", dur: 12000, html: () => {
-      const s = pp(p0, u0, R0);
-      return say(`Bringe die Zahl ohne ${vt} auf die rechte Seite. Die Umformung steht rechts hinter dem Strich.`, 0) +
-        sheet(s.b1(null, .9), s.b2(2.4, false)) + say("Unten steht das neue, vollständige LGS. Geänderte Zeilen sind grün.", 3.4); } },
-    { eyebrow: "Schritt 4", title: `Jede Zeile nach t auflösen`, dur: 12000, html: () => {
-      const s = pp(p0, u0, R0);
-      return say(`Teile jede Zeile durch die Zahl vor ${vt}.`, 0) + sheet(s.b1(null), s.b2(null, .9), s.b3(2.4)) +
-        say("Minus durch Minus gibt Plus.", 3.4); } },
-    { eyebrow: "Schritt 5", title: "Vergleichen", dur: 11000, html: () =>
-      say(`Vergleiche die drei Werte für ${vt}: I: ${vt} = 2, II: ${vt} = 2, III: ${vt} = 2.`, 0) +
-      verdict("ok", `Alle drei Werte sind gleich. <b>R liegt auf g</b> (bei ${vt} = 2).`, 1.2) + fig({ dR: 2 }) +
-      M(`Probe: ${vec(p0)} + 2 · ${vec(u0)} = ${vec(R0)} ✓`, 2.8) },
+      const P = ppOne(p0, u0, R0, vt, "kg");
+      return M(vecEq(p0, u0, R0), null, "box") + say("Schreibe die Vektorgleichung Zeile für Zeile als LGS auf.", .3) + sheet(P.b1(1.2)) +
+        say(`Woher kommen die Zahlen? <span class="ka">Orange</span>: Stützvektor von g. <span class="k2">Blau</span>: Richtungsvektor von g. <span class="kg">Türkis</span>: der Punkt R. Zeile I: obere Zahlen, II: mittlere, III: untere. Steht vorne eine 0, fällt sie weg.`, 2.4); } },
+    { eyebrow: "Schritt 3", title: "t aus einer Zeile berechnen", dur: 12000, html: () => {
+      const P = ppOne(p0, u0, R0, vt, "kg");
+      return say(`Nimm eine Zeile, hier Zeile I, und löse sie nach ${vt} auf. Die Umformung steht rechts hinter dem Strich.`, 0) +
+        sheet(P.b1(null), P.bJ(1)); } },
+    { eyebrow: "Schritt 4", title: "t in alle anderen Zeilen einsetzen", dur: 13000, html: () => {
+      const P = ppOne(p0, u0, R0, vt, "kg");
+      return say(`Setze ${vt} = ${fr(P.t0)} in II und III ein. Es muss überall dasselbe herauskommen wie rechts.`, 0) +
+        sheet(P.bJ(null), P.bIns(1, 2)) +
+        verdict("ok", `Überall wahre Aussagen. <b>R liegt auf g</b> (bei ${vt} = ${fr(P.t0)}).`, 3.2) + fig({ dR: 3.6 }); } },
     { eyebrow: "Zweites Beispiel", title: "Liegt C auf g?", dur: 15000, html: () => {
-      const s = pp(p0, u0, C0);
-      return M(grp(gEq(p0, u0), pt("C", C0)), 0, "box") + sheet(s.b1(.6, 1.4), s.b2(2.2, 3), s.b3(3.8)) +
-        verdict("no", `I und II ergeben ${vt} = 2, aber III ergibt ${vt} = 4. Das ist ein Widerspruch. <b>C liegt nicht auf g.</b>`, 5) + fig({ C: true, R: false, dC: 6 }); } },
-    { eyebrow: "Sonderfall", title: "Eine 0 im Richtungsvektor", dur: 13000, html: () => {
-      const p = [1, 3, 2], u = [2, 0, -1], R = [5, 3, 0], s = pp(p, u, R);
-      return M(grp(gEq(p, u), pt("R", R)), 0, "box") + sheet(s.b1(.6, 1.4), s.b2(2.2, 3), s.b3(3.8)) +
-        say(`In Zeile II steht 0 = 0. Das ist immer wahr und sagt nichts über ${vt}. Entscheidend sind I und III: beide ${vt} = 2.`, 4.8) +
-        verdict("ok", `R liegt auf g. Wäre in II eine falsche Aussage (z. B. 0 = 1), läge R nicht auf g.`, 6); } },
+      const P = ppOne(p0, u0, C0, vt, "kg");
+      return M(grp(gEq(p0, u0), `<span class="kg">${pt("C", C0)}</span>`), 0, "box") + sheet(P.b1(.6), P.bJ(1.6), P.bIns(2.8, 3.6)) +
+        verdict("no", `${vt} = ${fr(P.t0)} aus Zeile I passt nicht in Zeile III (falsche Aussage). <b>C liegt nicht auf g.</b>`, 4.8) + fig({ C: true, R: false, dC: 5.6 }); } },
+    { eyebrow: "Sonderfall", title: "Eine 0 im Richtungsvektor", dur: 14000, html: () => {
+      const p = [1, 3, 2], u = [2, 0, -1], R = [5, 3, 0], P = ppOne(p, u, R, vt, "kg");
+      return M(grp(gEq(p, u), `<span class="kg">${pt("R", R)}</span>`), 0, "box") + sheet(P.b1(.6), P.bJ(1.6), P.bIns(2.8, 3.6)) +
+        say(`In Zeile II steht 0 · ${vt}, da ist es egal, welches ${vt} man einsetzt. Wichtig ist nur: Es muss eine wahre Aussage herauskommen.`, 4.8) +
+        verdict("ok", `Überall wahre Aussagen. R liegt auf g.`, 6); } },
     { eyebrow: "Zusammenfassung", title: "Punktprobe in fünf Schritten", dur: 12000, html: () =>
-      rule("So gehst du vor", `<ol><li>Gleichung von g mit dem Punkt gleichsetzen.</li><li>LGS mit I, II, III aufstellen.</li><li>Ordnen: Zahlen nach rechts.</li><li>Jede Zeile nach ${vt} auflösen.</li><li>Vergleichen: Immer dasselbe ${vt} ⇒ Punkt liegt auf g. Verschiedene Werte ⇒ Punkt liegt nicht auf g.</li></ol>`, 0) }
+      rule("So gehst du vor", `<ol><li>Gleichung von g mit dem Punkt gleichsetzen.</li><li>LGS mit I, II, III aufstellen.</li><li>Aus einer Zeile ${vt} berechnen.</li><li>${vt} in alle anderen Zeilen einsetzen.</li><li>Überall wahre Aussagen ⇒ Punkt liegt auf g. Eine falsche Aussage ⇒ Punkt liegt nicht auf g.</li></ol>`, 0) }
   ],
   exercises: (() => {
     const names = ["R", "C", "D", "K"]; let flip = Math.random() < .5;
@@ -618,23 +637,22 @@ const APP = {
       const on = (flip = !flip), n = pick(names);
       const p = [rnd(-3, 4), rnd(-3, 4), rnd(-3, 4)], u = [nz(-3, 3), nz(-3, 3), nz(-3, 3)], t0 = nz(-3, 3);
       const R = add(p, mul(t0, u));
-      if (!on) { const j = rnd(0, 2); R[j] += nz(-2, 2) * u[j]; }
+      if (!on) { const j = rnd(1, 2); R[j] += nz(-2, 2) * u[j]; }
       ensure(R.every(x => Math.abs(x) <= 12) && p.some(x => x) && u.some(x => x !== 1));
-      const s = pp(p, u, R), tv = s.ts.map(t => t[0] / t[1]);
+      const P = ppOne(p, u, R, vt, "kg"); ensure(P.same === on);
       return { title: `Liegt ${n} auf g?`, q: `Prüfe, ob der Punkt ${pt(n, R)} auf der Geraden g liegt.<div class="m">${gEq(p, u)}</div>`,
         steps: [
           { t: "Schritt 1: Gleichsetzen", say: `Setze die Gleichung von g mit dem Ortsvektor von ${n} gleich.`, m: M(vecEq(p, u, R)) },
-          { t: "Schritt 2: LGS aufstellen", say: "Schreibe die Vektorgleichung Zeile für Zeile als LGS auf.", m: sheet(s.b1(null, false)) },
-          { t: "Schritt 3: Ordnen – Zahlen nach rechts", say: `Bringe die Zahl ohne ${vt} nach rechts. Schreibe das ganze neue LGS auf.`, m: sheet(s.b1(null), s.b2(null, false, true)),
-            tips: ["Was du links abziehst, ziehst du auch rechts ab.", [0, 1, 2].filter(i => p[i]).map(i => `${L3[i]}: ${num(R[i])} ${opAdd(-p[i])}`).join(", &nbsp; ")] },
-          { t: `Schritt 4: Nach ${vt} auflösen`, say: `Teile jede Zeile durch die Zahl vor ${vt}. Brüche schreibst du so: 7/3.`, m: sheet(s.b2(null), s.b3(null, true)),
-            tips: ["Minus durch Minus gibt Plus, Plus durch Minus gibt Minus.", [0, 1, 2].filter(i => u[i] !== 1).map(i => `${L3[i]}: ${num(s.c[i])} : ${par(u[i])}`).join(", &nbsp; ")] },
-          { t: "Schritt 5: Vergleichen", say: `Sind alle drei Werte für ${vt} gleich?`,
-            choice: { opts: [`Alle Werte gleich ⇒ ${n} liegt auf g`, `Werte verschieden ⇒ Widerspruch, ${n} liegt nicht auf g`], ans: on ? 0 : 1, cls: on ? "ok" : "no" },
-            tips: [`Deine Werte: ${tv.map((x, i) => `${L3[i]}: ${vt} = ${fr(s.ts[i])}`).join(", ")}`] }],
+          { t: "Schritt 2: LGS aufstellen", say: "Schreibe die Vektorgleichung Zeile für Zeile als LGS auf.", m: sheet(P.b1(null)) },
+          { t: `Schritt 3: ${vt} aus Zeile ${L3[P.j]}`, say: `Löse Zeile ${L3[P.j]} nach ${vt} auf. Brüche schreibst du so: 7/3.`, m: sheet(P.bJ(null, true)),
+            tips: ["Erst die Zahl ohne t nach rechts bringen, dann durch die Zahl vor t teilen.", `${vt} = (${num(R[P.j])} ${opAdd(-p[P.j])}) : ${par(u[P.j])}`] },
+          { t: `Schritt 4: ${vt} in die anderen Zeilen einsetzen`, say: `Setze ${vt} = ${fr(P.t0)} in ${P.oth.map(i => L3[i]).join(" und ")} ein. Rechne die linke Seite aus.`, m: sheet(P.bIns(null, null, true)),
+            tips: ["Erst mal rechnen, dann plus. Negative Zahlen in Klammern."] },
+          { t: "Schritt 5: Entscheiden", say: "Kommt in allen Zeilen dasselbe heraus wie rechts?",
+            choice: { opts: [`Ja, überall wahre Aussagen ⇒ ${n} liegt auf g`, `Nein, eine falsche Aussage ⇒ ${n} liegt nicht auf g`], ans: on ? 0 : 1, cls: on ? "ok" : "no" } }],
         done: M(on ? `${n} liegt auf g (mit ${vt} = ${num(t0)}).` : `${n} liegt nicht auf g.`) };
     };
-    return [gen, gen];
+    return [gen, gen, gen];
   })()
 };
 

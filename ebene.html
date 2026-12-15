@@ -6,6 +6,7 @@
 <title>Ebene aufstellen</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lexend:wght@400;500;700&display=swap">
 <style>
+.cX, .cX input { color: var(--vy) !important; } .cY, .cY input { color: var(--vx) !important; } .cP { color: var(--vz); font-style: italic; }
 :root {
   --bg: #eef1fb; --card: #ffffff; --ink: #16193a; --muted: #5a5f80; --line: #d5daf0;
   --brand: #0033ff; --brand-ink: #ffffff; --fill: #ff9f1c; --fill-soft: #ffe4bf; --cell: #f4f6fd;
@@ -182,7 +183,7 @@ const V = (name, cls) => `<span class="v ${cls}">${name}</span>`;
 const vr = V("r", "vr"), vs = V("s", "vs");
 const arw = name => `<span class="ar">${name}</span>`;
 const xv = `${arw(V("x", ""))}`;
-const vec = arr => `<span class="vec">${arr.map(x => `<span>${x}</span>`).join("")}</span>`;
+const vec = (arr, cls = "") => `<span class="vec ${cls}">${arr.map(x => `<span>${x}</span>`).join("")}</span>`;
 const pt = (name, P) => `<span class="pt">${name}(${P.map(num).join(" | ")})</span>`;
 const grp = (...parts) => parts.map(p => `<span class="grp">${p}</span>`).join("");
 const sameRat = (a, b) => a[0] * b[1] === b[0] * a[1];
@@ -226,13 +227,13 @@ function makeWith(gen) {
   /* Kollinearität prüfen: X = p·Y  (Y hat keine Null). Schülervariante: k aus Zeile I, in II und III einsetzen */
   function collin(T, X, Y, P, txt) {
     let st = T.step({ title: txt.t1, say: txt.say1, tips: [] });
-    T.item({ t: "line", step: st, html: `Prüfe: ${X.name} = ${P} · ${Y.name}` });
-    T.item({ t: "line", step: st, html: `${vec(X.vals.map(num))} = ${P} · ${vec(Y.vals.map(num))}` });
+    T.item({ t: "line", step: st, html: `Prüfe: <span class="cX">${X.name}</span> = <span class="cP">${P}</span> · <span class="cY">${Y.name}</span>` });
+    T.item({ t: "line", step: st, html: `${vec(X.vals.map(num), "cX")} = <span class="cP">${P}</span> · ${vec(Y.vals.map(num), "cY")}` });
 
     st = T.step({ title: "LGS aufstellen", say: `Schreibe die Vektorgleichung Zeile für Zeile als LGS auf. Links steht die Zahl aus ${X.name}, rechts die Zahl aus ${Y.name} mal ${P}.`,
       tips: ["Zeile I: die oberen Zahlen, Zeile II: die mittleren Zahlen, Zeile III: die unteren Zahlen.",
         X.vals.map((x, i) => `${ROM[i]}: ${num(x)} = ${term(Y.vals[i], P, true)}`).join(",  ")] });
-    const rows1 = X.vals.map((x, i) => ({ l: ROM[i], lhs: T.B(x), rhs: T.B(Y.vals[i], term(Y.vals[i], P, true), "□" + P) }));
+    const rows1 = X.vals.map((x, i) => ({ l: ROM[i], lhs: `<span class="cX">${T.B(x)}</span>`, rhs: `<span class="cY">${T.B(Y.vals[i], term(Y.vals[i], P, true), "□" + P)}</span>` }));
     T.item({ t: "lgs", step: st, rows: rows1 });
 
     const k0 = rat(X.vals[0], Y.vals[0]);
@@ -247,8 +248,8 @@ function makeWith(gen) {
     st = T.step({ title: `${P} in II und III einsetzen`, say: `Setze ${P} = ${fmtAns(k0)} in II und III ein. Rechne die rechte Seite aus. Kommt links und rechts dasselbe heraus?`,
       tips: [`Rechne ${par(Y.vals[1])} · ${kTxt} und ${par(Y.vals[2])} · ${kTxt}.`, `II: ${par(Y.vals[1])} · ${kTxt} = ${fmtAns(res[0])},  III: ${par(Y.vals[2])} · ${kTxt} = ${fmtAns(res[1])}`] });
     T.item({ t: "lgs", step: st, head: `Setze ${P} = ${fmtAns(k0)} in II und III ein:`, rows: [1, 2].flatMap((i, j) => [
-      { l: ROM[i], lhs: num(X.vals[i]), rhs: `${par(Y.vals[i])} · ${kTxt}` },
-      { l: "⇔", lhs: num(X.vals[i]), rhs: T.B(res[j]), eq: ok[j] ? "=" : "≠", cls: ok[j] ? "fin" : "chg" }]) });
+      { l: ROM[i], lhs: `<span class="cX">${num(X.vals[i])}</span>`, rhs: `<span class="cY">${par(Y.vals[i])}</span> · ${kTxt}` },
+      { l: "⇔", lhs: `<span class="cX">${num(X.vals[i])}</span>`, rhs: T.B(res[j]), eq: ok[j] ? "=" : "≠", cls: ok[j] ? "fin" : "chg" }]) });
 
     const all = ok[0] && ok[1];
     st = T.step({ title: txt.tc, say: `Passt ${P} = ${fmtAns(k0)} auch in II und III? Nur dann gilt die Vektorgleichung.`,

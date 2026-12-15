@@ -1,5 +1,6 @@
 /* Erklärung: Ebene aus Gerade und Punkt (g: x = p + t·u, Punkt R, Stützpunkt Q, v = QR) */
 const np = arw("p"), nu = arw("u"), nv = arw("v"), nQR = arw("QR");
+const KB = x => `<span class="kb">${x}</span>`, K2 = x => `<span class="k2">${x}</span>`;
 const R_ = (l, lhs, rhs, o = {}) => Object.assign({ l, lhs, rhs }, o);
 const p0 = [1, 0, 2], u0 = [2, 1, -1], PR = [3, 4, 1], v0 = sub(PR, p0);
 const gEq = `g: ${xv} = ${vec(p0)} + ${vt} · ${vec(u0)}`;
@@ -23,12 +24,16 @@ const APP = {
     { eyebrow: "Schritt 2", title: "Der 2. Spannvektor v = QR", dur: 11000, html: () =>
       say(`Der 2. Spannvektor zeigt vom Stützpunkt Q zum Punkt R: Spitze minus Fuß.`, 0) + fig({ u: null, v: .6 }) +
       M(`${nv} = ${nQR} = ${vec(PR.map((b, i) => `${num(b)} − ${par(p0[i])}`))} = ${vec(v0)}`, 2, "box") },
-    { eyebrow: "Schritt 3", title: "Liegt R auf g? k aus Zeile I", dur: 13000, html: () =>
-      say(`Läge R auf g, wäre ${nv} ein Vielfaches von ${nu}: ${nv} = ${vk} · ${nu}.`, 0) +
-      sheet(lgs([R_("I", "2", `2${vk}`, { op: ": 2", opd: 1.8 }), R_("II", "4", vk), R_("III", "−1", `−${vk}`)], { d: .8 }),
+    { eyebrow: "Schritt 3", title: "Liegt R auf g? Erst die Vektorgleichung", dur: 11000, html: () =>
+      say(`Läge R auf g, wäre ${nv} ein Vielfaches von ${nu}. Dann gibt es eine Zahl ${vk} mit ${nv} = ${vk} · ${nu}.`, 0) +
+      M(`${nv} = ${vk} · ${nu} &nbsp;⇒&nbsp; ${vec(v0, "kb")} = ${vk} · ${vec(u0, "k2")}`, 1.4, "box") +
+      say("Schreib das immer zuerst so hin. Erst danach machst du daraus das LGS.", 2.8) },
+    { eyebrow: "Schritt 3", title: "Als LGS: k aus Zeile I, in II und III einsetzen", dur: 14000, html: () =>
+      M(`${vec(v0, "kb")} = ${vk} · ${vec(u0, "k2")}`, 0, "box") +
+      sheet(lgs([R_("I", KB("2"), K2(`2${vk}`), { op: ": 2", opd: 1.8 }), R_("II", KB("4"), K2(vk)), R_("III", KB("−1"), K2(`−${vk}`))], { d: .8 }),
         lgs([R_("I", vk, "1", { cls: "fin" })], { head: "Aus I:", d: 2.6 }),
-        lgs([R_("II", "4", "1", { eq: "≠", cls: "chg", d: 3.8 }), R_("III", "−1", "−1", { cls: "fin", d: 4.6 })], { head: `Setze ${vk} = 1 in II und III ein:`, d: 3.8 })) +
-      verdict("ok", `${vk} passt nicht in II ⇒ ${nv} ist kein Vielfaches von ${nu}. <b>R liegt nicht auf g</b>, es gibt eine Ebene.`, 5.6) },
+        lgs([R_("II", KB("4"), `${K2("1")} · 1`, { d: 3.8 }), R_("⇔", KB("4"), "1", { eq: "≠", cls: "chg", d: 4.3 }), R_("III", KB("−1"), `${K2("(−1)")} · 1`, { d: 4.8 }), R_("⇔", KB("−1"), "−1", { cls: "fin", d: 5.3 })], { head: `Setze ${vk} = 1 in II und III ein:`, d: 3.8 })) +
+      verdict("ok", `${vk} passt nicht in II ⇒ ${nv} ist kein Vielfaches von ${nu}. <b>R liegt nicht auf g</b>, es gibt eine Ebene.`, 6) },
     { eyebrow: "Schritt 4", title: "Die Ebenengleichung", dur: 11000, html: () =>
       rule("Ebene", M(`E: ${xv} = ${np} + ${vr} · ${nu} + ${vs} · ${nv}`), 0) +
       M(`E: ${xv} = ${vec(p0)} + ${vr} · ${vec(u0)} + ${vs} · ${vec(v0)}`, 1, "res") + fig({ E: 2, u: null, v: null }) },

@@ -19,13 +19,18 @@ const APP = {
     { eyebrow: "Schritt 1", title: "Verbindungsvektoren AB und AC", dur: 12000, html: () =>
       say("Berechne die Vektoren von A nach B und von A nach C: Spitze minus Fuß.", 0) + fig({ v: .6 }) +
       M(`${nAB} = ${dv(PB, PA)} = ${vec(vAB)}`, 2.2, "box") + M(`${nAC} = ${dv(PC, PA)} = ${vec(vAC)}`, 3.2, "box") },
-    { eyebrow: "Schritt 2", title: "Kollinear? k aus Zeile I", dur: 13000, html: () =>
-      say(`Liegen A, B, C auf einer Geraden, dann zeigen ${nAB} und ${nAC} in dieselbe Richtung: ${nAB} = ${vk} · ${nAC}. Prüfe das als LGS.`, 0) +
-      sheet(lgs([R("I", num(vAB[0]), term(vAC[0], vk, true)), R("II", num(vAB[1]), term(vAC[1], vk, true)), R("III", num(vAB[2]), term(vAC[2], vk, true))], { d: 1 }),
+    { eyebrow: "Schritt 2", title: "Kollinear? Erst die Vektorgleichung", dur: 11000, html: () =>
+      say(`Liegen A, B, C auf einer Geraden, dann zeigen ${nAB} und ${nAC} in dieselbe Richtung. Dann gibt es eine Zahl ${vk} mit ${nAB} = ${vk} · ${nAC}.`, 0) +
+      M(`${nAB} = ${vk} · ${nAC} &nbsp;⇒&nbsp; ${vec(vAB, "kb")} = ${vk} · ${vec(vAC, "k2")}`, 1.4, "box") +
+      say("Schreib das immer zuerst so hin. Erst danach machst du daraus das LGS.", 2.8) },
+    { eyebrow: "Schritt 2", title: "Als LGS schreiben, k aus Zeile I", dur: 12000, html: () =>
+      M(`${vec(vAB, "kb")} = ${vk} · ${vec(vAC, "k2")}`, 0, "box") +
+      say(`Jede Zeile der Vektorgleichung wird eine Zeile im LGS.`, .4) +
+      sheet(lgs([0, 1, 2].map(i => R(["I", "II", "III"][i], `<span class="kb">${num(vAB[i])}</span>`, `<span class="k2">${term(vAC[i], vk, true)}</span>`)), { d: 1 }),
         lgs([R("I", vk, "2", { cls: "fin" })], { head: "Aus I: (hier steht schon nur k)", d: 2.4 })) +
       say(`Zeile I ergibt ${vk} = 2. Jetzt prüfst du, ob ${vk} = 2 auch in II und III passt.`, 3.4) },
     { eyebrow: "Schritt 2", title: "k in II und III einsetzen", dur: 12000, html: () =>
-      sheet(lgs([R("II", "−1", "2 · 2", { d: .4 }), R("⇔", "−1", "4", { eq: "≠", cls: "chg", d: 1.2 }), R("III", "2", "1 · 2", { d: 2 }), R("⇔", "2", "2", { cls: "fin", d: 2.8 })], { head: `Setze ${vk} = 2 in II und III ein:`, d: .4 })) +
+      sheet(lgs([R("II", '<span class="kb">−1</span>', '<span class="k2">2</span> · 2', { d: .4 }), R("⇔", "−1", "4", { eq: "≠", cls: "chg", d: 1.2 }), R("III", '<span class="kb">2</span>', '<span class="k2">1</span> · 2', { d: 2 }), R("⇔", "2", "2", { cls: "fin", d: 2.8 })], { head: `Setze ${vk} = 2 in II und III ein:`, d: .4 })) +
       verdict("ok", `In II kommt eine falsche Aussage heraus. ${vk} passt nicht überall ⇒ ${nAB} und ${nAC} sind <b>nicht kollinear</b>. A, B und C legen eine Ebene fest.`, 3.8) +
       warn("Passt k in allen Zeilen, sind die Vektoren kollinear. Dann liegen A, B, C auf einer Geraden und es gibt <b>keine</b> Ebene.", 5) },
     { eyebrow: "Schritt 3", title: "Die Ebenengleichung", dur: 12000, html: () =>
